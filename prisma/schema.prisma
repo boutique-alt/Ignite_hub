@@ -1,0 +1,141 @@
+// Switch provider to "postgresql" and update DATABASE_URL to connect Supabase/Postgres in production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Package {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  tagline            String
+  priceInInr         Int
+  originalPriceInInr Int?
+  billingLabel       String   @default("Annual Membership")
+  badgeText          String?
+  featuresJson       String
+  isFeatured         Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  members Member[]
+}
+
+model SiteContent {
+  key       String   @id
+  section   String
+  label     String
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id                  String    @id @default(cuid())
+  registrationCode    String    @unique
+  fullName            String
+  businessName        String
+  businessCategory    String
+  email               String
+  phone               String
+  state               String
+  city                String
+  packageId           String
+  packageNameSnapshot String
+  amountInInr         Int
+  paymentStatus       String    @default("PENDING") // PENDING | PAID | FAILED | INCOMPLETE
+  visitorId           String?
+  utmSource           String?
+  paidAt              DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  package         Package          @relation(fields: [packageId], references: [id])
+  paymentAttempts PaymentAttempt[]
+
+  @@index([state, city])
+  @@index([paymentStatus])
+  @@index([email])
+}
+
+model PaymentAttempt {
+  id            String   @id @default(cuid())
+  memberId      String
+  orderRef      String   @unique
+  gateway       String   @default("DEMO_GATEWAY") // DEMO_GATEWAY | RAZORPAY | CASHFREE
+  paymentMethod String?
+  amountInInr   Int
+  status        String   @default("INITIATED") // INITIATED | SUCCESS | FAILED | CANCELLED
+  failureReason String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+}
+
+model WhatsAppGroup {
+  id          String   @id @default(cuid())
+  scope       String   // PAN_INDIA | LOCATION
+  state       String?
+  city        String?
+  groupName   String
+  description String?
+  inviteUrl   String
+  maxCapacity Int      @default(1024)
+  joinClicks  Int      @default(0)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([scope, state, city])
+}
+
+model VisitorSession {
+  id                String    @id
+  firstPage         String
+  lastPage          String
+  pagesVisitedJson  String
+  visitCount        Int       @default(1)
+  popupShownCount   Int       @default(0)
+  popupDismissedAt  DateTime?
+  leadCaptured      Boolean   @default(false)
+  capturedName      String?
+  capturedPhone     String?
+  capturedCity      String?
+  convertedMemberId String?
+  userAgent         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([leadCaptured])
+  @@index([convertedMemberId])
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  city      String?
+  message   String
+  status    String   @default("NEW") // NEW | REVIEWED
+  createdAt DateTime @default(now())
+}

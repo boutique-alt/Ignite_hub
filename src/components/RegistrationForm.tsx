@@ -1,0 +1,379 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Globe2,
+  Lock,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
+import { PublicPackage } from "@/lib/content";
+import {
+  BUSINESS_CATEGORIES,
+  INDIA_STATES_CITIES,
+  getCitiesForState,
+} from "@/lib/india-locations";
+import { cn, formatInr } from "@/lib/utils";
+
+interface RegistrationFormProps {
+  packages: PublicPackage[];
+  initialPackageSlug?: string;
+  initialState?: string;
+  initialCity?: string;
+  initialName?: string;
+  initialPhone?: string;
+}
+
+export function RegistrationForm({
+  packages,
+  initialPackageSlug,
+  initialState,
+  initialCity,
+  initialName,
+  initialPhone,
+}: RegistrationFormProps) {
+  const router = useRouter();
+
+  const defaultPackage = useMemo(() => {
+    if (initialPackageSlug) {
+      const matched = packages.find((p) => p.slug === initialPackageSlug);
+      if (matched) return matched;
+    }
+    return packages.find((p) => p.isFeatured) || packages[0];
+  }, [packages, initialPackageSlug]);
+
+  const validInitialState = useMemo(() => {
+    if (
+      initialState &&
+      INDIA_STATES_CITIES.some(
+        (s) => s.state.toLowerCase() === initialState.toLowerCase()
+      )
+    ) {
+      return (
+        INDIA_STATES_CITIES.find(
+          (s) => s.state.toLowerCase() === initialState.toLowerCase()
+        )?.state || "West Bengal"
+      );
+    }
+    return "West Bengal";
+  }, [initialState]);
+
+  const [selectedPackageId, setSelectedPackageId] = useState(defaultPackage?.id || "");
+  const [fullName, setFullName] = useState(initialName || "");
+  const [businessName, setBusinessName] = useState("");
+  const [businessCategory, setBusinessCategory] = useState(BUSINESS_CATEGORIES[0]);
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState(initialPhone || "");
+  const [state, setState] = useState(validInitialState);
+
+  const citiesForSelectedState = useMemo(() => getCitiesForState(state), [state]);
+  const [city, setCity] = useState(() => {
+    if (initialCity && citiesForSelectedState.includes(initialCity)) {
+      return initialCity;
+    }
+    return citiesForSelectedState[0] || "Kolkata";
+  });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const activePackage =
+    packages.find((p) => p.id === selectedPackageId) || packages[0];
+
+  const handleStateChange = (newState: string) => {
+    setState(newState);
+    const nextCities = getCitiesForState(newState);
+    setCity(nextCities[0] || "Other");
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    const visitorId =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem("ignitehub_visitor_id") || undefined
+        : undefined;
+
+    try {
+      const res = await fetch("/api/registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          businessName,
+          businessCategory,
+          email,
+          phone,
+          state,
+          city,
+          packageId: activePackage?.id,
+          visitorId,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Please check your registration details");
+        setSubmitting(false);
+        return;
+      }
+
+      router.push(`/thank-you?memberId=${encodeURIComponent(data.memberId)}`);
+    } catch {
+      setError("Network error while saving registration. Please try again.");
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-12">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7"
+      >
+        <div>
+          <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
+            Step 1 of 3 • Member Registration
+          </span>
+          <h1 className="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl">
+            Enrol Your Business
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Your State and City determine which local WhatsApp Business groups unlock after payment.
+          </p>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </div>
+        )}
+
+        <div>
+          <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Select Membership Package *
+          </label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {packages.map((pkg) => {
+              const selected = pkg.id === activePackage?.id;
+              return (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => setSelectedPackageId(pkg.id)}
+                  className={cn(
+                    "rounded-2xl border p-3.5 text-left transition-all",
+                    selected
+                      ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20"
+                      : "border-slate-200 bg-white hover:border-slate-300"
+                  )}
+                >
+                  <p className="text-xs font-semibold text-slate-500">
+                    {pkg.badgeText || pkg.billingLabel}
+                  </p>
+                  <p className="mt-1 font-display text-sm font-bold text-slate-900">
+                    {pkg.name}
+                  </p>
+                  <p className="mt-1 font-display text-lg font-extrabold text-orange-600">
+                    {formatInr(pkg.priceInInr)}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="e.g. Subhamoy Roy"
+              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Business / Brand Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder="e.g. Roy Packaging Pvt Ltd"
+              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Business Category *
+            </label>
+            <select
+              value={businessCategory}
+              onChange={(e) => setBusinessCategory(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            >
+              {BUSINESS_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              WhatsApp / Mobile Number *
+            </label>
+            <input
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. 9830012345"
+              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Email Address *
+          </label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="founder@yourcompany.in"
+            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              State *
+            </label>
+            <select
+              value={state}
+              onChange={(e) => handleStateChange(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            >
+              {INDIA_STATES_CITIES.map((entry) => (
+                <option key={entry.state} value={entry.state}>
+                  {entry.state}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              City *
+            </label>
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            >
+              {citiesForSelectedState.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-4 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 disabled:opacity-60"
+        >
+          {submitting
+            ? "Saving Registration..."
+            : `Continue to Confirmation & Payment (${
+                activePackage ? formatInr(activePackage.priceInInr) : ""
+              })`}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </form>
+
+      {/* Live Summary Sidebar */}
+      <aside className="space-y-5 lg:col-span-5">
+        {activePackage && (
+          <div className="rounded-3xl bg-slate-900 p-7 text-white shadow-xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-orange-400">
+              Selected Package Summary
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-bold">{activePackage.name}</h2>
+            <p className="mt-1 text-sm text-slate-300">{activePackage.tagline}</p>
+
+            <div className="mt-5 flex items-baseline gap-2.5 border-y border-slate-800 py-4">
+              <span className="font-display text-4xl font-extrabold">
+                {formatInr(activePackage.priceInInr)}
+              </span>
+              {activePackage.originalPriceInInr && (
+                <span className="text-sm text-slate-500 line-through">
+                  {formatInr(activePackage.originalPriceInInr)}
+                </span>
+              )}
+              <span className="text-xs text-slate-400">/ {activePackage.billingLabel}</span>
+            </div>
+
+            <ul className="mt-5 space-y-2.5">
+              {activePackage.features.map((feat, i) => (
+                <li key={i} className="flex items-start gap-2.5 text-sm text-slate-200">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+          <h3 className="font-display text-base font-bold text-slate-900">
+            What Unlocks Immediately After Payment
+          </h3>
+          <div className="flex items-start gap-3">
+            <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
+            <p className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">(A) Pan-India Groups:</span>{" "}
+              Direct join links for national B2B, Trade &amp; Services groups.
+            </p>
+          </div>
+          <div className="flex items-start gap-3">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <p className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">
+                (B) {city}, {state} Groups:
+              </span>{" "}
+              Local city &amp; state WhatsApp Business groups matched to your selection.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+            <Lock className="h-4 w-4 shrink-0 text-slate-500" />
+            <span>
+              <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />
+              Payment Retry Guarantee: If payment stalls, your registration stays saved.
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
