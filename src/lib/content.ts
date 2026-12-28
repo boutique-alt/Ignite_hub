@@ -1,5 +1,10 @@
-import { prisma } from "@/lib/prisma";
-import { DEFAULT_SITE_CONTENT, ensureDatabaseSeeded } from "@/lib/seed";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
+import { ensureDatabaseSeeded } from "@/lib/seed";
+import {
+  buildDefaultSiteContentMap,
+  DEFAULT_PACKAGES,
+  DEFAULT_WHATSAPP_GROUPS,
+} from "@/lib/fallback-data";
 
 export interface PublicPackage {
   id: string;
@@ -28,54 +33,65 @@ export function parseFeatures(featuresJson: string): string[] {
 }
 
 export async function getSiteContentMap(): Promise<Record<string, string>> {
-  await ensureDatabaseSeeded();
-  const rows = await prisma.siteContent.findMany();
-  const map: Record<string, string> = {};
-  for (const d of DEFAULT_SITE_CONTENT) {
-    map[d.key] = d.value;
+  const map = buildDefaultSiteContentMap();
+  if (!isDatabaseConfigured()) return map;
+
+  try {
+    await ensureDatabaseSeeded();
+    const rows = await prisma.siteContent.findMany();
+    for (const row of rows) {
+      map[row.key] = row.value;
+    }
+    return map;
+  } catch {
+    return map;
   }
-  for (const row of rows) {
-    map[row.key] = row.value;
-  }
-  return map;
 }
 
 export async function getActivePackages(): Promise<PublicPackage[]> {
-  await ensureDatabaseSeeded();
-  const packages = await prisma.package.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { priceInInr: "asc" }],
-  });
-  return packages.map((pkg) => ({
-    id: pkg.id,
-    slug: pkg.slug,
-    name: pkg.name,
-    tagline: pkg.tagline,
-    priceInInr: pkg.priceInInr,
-    originalPriceInInr: pkg.originalPriceInInr,
-    billingLabel: pkg.billingLabel,
-    badgeText: pkg.badgeText,
-    features: parseFeatures(pkg.featuresJson),
-    isFeatured: pkg.isFeatured,
-    isActive: pkg.isActive,
-    sortOrder: pkg.sortOrder,
-  }));
+  if (!isDatabaseConfigured()) return DEFAULT_PACKAGES;
+
+  try {
+    await ensureDatabaseSeeded();
+    const packages = await prisma.package.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { priceInInr: "asc" }],
+    });
+    return packages.map((pkg) => ({
+      id: pkg.id,
+      slug: pkg.slug,
+      name: pkg.name,
+      tagline: pkg.tagline,
+      priceInInr: pkg.priceInInr,
+      originalPriceInInr: pkg.originalPriceInInr,
+      billingLabel: pkg.billingLabel,
+      badgeText: pkg.badgeText,
+      features: parseFeatures(pkg.featuresJson),
+      isFeatured: pkg.isFeatured,
+      isActive: pkg.isActive,
+      sortOrder: pkg.sortOrder,
+    }));
+  } catch {
+    return DEFAULT_PACKAGES;
+  }
 }
 
 export async function getActiveWhatsAppMatrix() {
-  await ensureDatabaseSeeded();
-  return prisma.whatsAppGroup.findMany({
-    where: { isActive: true },
-    orderBy: [{ scope: "asc" }, { sortOrder: "asc" }, { groupName: "asc" }],
-  });
+  if (!isDatabaseConfigured()) return DEFAULT_WHATSAPP_GROUPS;
+
+  try {
+    await ensureDatabaseSeeded();
+    return await prisma.whatsAppGroup.findMany({
+      where: { isActive: true },
+      orderBy: [{ scope: "asc" }, { sortOrder: "asc" }, { groupName: "asc" }],
+    });
+  } catch {
+    return DEFAULT_WHATSAPP_GROUPS;
+  }
 }
 
 export async function getMatchingWhatsAppGroups(state: string, city: string) {
-  await ensureDatabaseSeeded();
-  const allActive = await prisma.whatsAppGroup.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { groupName: "asc" }],
-  });
+  const allActive = await getActiveWhatsAppMatrix();
 
   const panIndia = allActive.filter((g) => g.scope === "PAN_INDIA");
 
@@ -86,7 +102,6 @@ export async function getMatchingWhatsAppGroups(state: string, city: string) {
       g.city?.toLowerCase() === city.toLowerCase()
   );
 
-  // Also include state-level or other same-state groups when exact city matches are fewer or city is "Other"
   const stateFallbackMatches = allActive.filter(
     (g) =>
       g.scope === "LOCATION" &&

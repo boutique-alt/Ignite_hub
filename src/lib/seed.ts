@@ -1,69 +1,13 @@
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
+import { DEFAULT_SITE_CONTENT } from "@/lib/fallback-data";
 
-export const DEFAULT_SITE_CONTENT: Array<{
-  key: string;
-  section: string;
-  label: string;
-  value: string;
-}> = [
-  {
-    key: "hero_badge",
-    section: "Homepage",
-    label: "Hero Top Badge",
-    value: "Pan-India B2B & Entrepreneur Network • 28 States Active",
-  },
-  {
-    key: "hero_headline",
-    section: "Homepage",
-    label: "Hero Headline",
-    value: "Connect With Verified Business Owners Across Every City in India",
-  },
-  {
-    key: "hero_subheadline",
-    section: "Homepage",
-    label: "Hero Subheadline",
-    value:
-      "Join curated Pan-India and city-specific WhatsApp Business communities. Unlock direct B2B referrals, verified buyer-seller leads, and high-trust founder collaborations right after enrolment.",
-  },
-  {
-    key: "about_headline",
-    section: "About",
-    label: "About Page Headline",
-    value: "Built to Turn Regional Businesses Into a National Growth Network",
-  },
-  {
-    key: "about_story",
-    section: "About",
-    label: "About Story",
-    value:
-      "IgniteHub bridges founders, MSMEs, traders, agencies, and service providers across metro and tier-2/3 cities in India. Instead of noisy open directories, our vetted membership connects you directly inside active Pan-India and local city WhatsApp Business hubs.",
-  },
-  {
-    key: "popup_title",
-    section: "Lead Popup",
-    label: "Recurring Popup Headline",
-    value: "Unlock Pan-India & Your City Business Groups Today",
-  },
-  {
-    key: "popup_subtitle",
-    section: "Lead Popup",
-    label: "Recurring Popup Message",
-    value:
-      "Over 2,400+ Indian founders already exchange daily referrals & B2B deals inside our verified WhatsApp groups. Leave your details to reserve your city slot.",
-  },
-  {
-    key: "support_notice",
-    section: "Support",
-    label: "Payment Support Notice",
-    value:
-      "Instant UPI, Card & NetBanking verification. Stuck during checkout? Your registration stays saved for effortless one-click retry.",
-  },
-];
+export { DEFAULT_SITE_CONTENT };
 
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed(): Promise<void> {
+  if (!isDatabaseConfigured()) return;
   // 1. Seed default Admin account if none exists
   const adminEmail =
     process.env.ADMIN_DEFAULT_EMAIL || "admin@ignitehub.in";

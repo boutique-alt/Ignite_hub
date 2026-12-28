@@ -52,12 +52,14 @@ interface PaymentStatusClientProps {
     locationGroups: WhatsAppItem[];
     hasExactCityMatch: boolean;
   } | null;
+  previewToken?: string;
 }
 
 export function PaymentStatusClient({
   member,
   latestAttempt,
   whatsappGroups,
+  previewToken,
 }: PaymentStatusClientProps) {
   const [joinedIds, setJoinedIds] = useState<string[]>([]);
 
@@ -111,6 +113,7 @@ export function PaymentStatusClient({
           member={member}
           isRetryMode
           previousReason={latestAttempt?.failureReason}
+          previewToken={previewToken}
         />
       </div>
     );

@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
+import { decodePreviewToken, encodePreviewToken } from "@/lib/preview-token";
 
 const processSchema = z.object({
   memberId: z.string().min(1),
   paymentMethod: z.enum(["UPI", "CARD", "NETBANKING", "WALLET"]),
   outcome: z.enum(["SUCCESS", "FAILED", "CANCELLED"]),
   failureReason: z.string().optional(),
+  previewToken: z.string().optional(),
 });
 
 export async function POST(request: Request) {
   try {
-    await ensureDatabaseSeeded();
     const body = await request.json();
     const parsed = processSchema.safeParse(body);
 
@@ -23,26 +24,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const { memberId, paymentMethod, outcome, failureReason } = parsed.data;
-    const member = await prisma.member.findUnique({ where: { id: memberId } });
-
-    if (!member) {
-      return NextResponse.json(
-        { error: "Member registration not found" },
-        { status: 404 }
-      );
-    }
+    const { memberId, paymentMethod, outcome, failureReason, previewToken } =
+      parsed.data;
 
     const orderRef = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(
       100 + Math.random() * 900
     )}`;
-
-    const attemptStatus =
-      outcome === "SUCCESS"
-        ? "SUCCESS"
-        : outcome === "CANCELLED"
-        ? "CANCELLED"
-        : "FAILED";
 
     const memberPaymentStatus =
       outcome === "SUCCESS"
@@ -57,6 +44,49 @@ export async function POST(request: Request) {
         : outcome === "CANCELLED"
         ? "Payment was left incomplete before completion"
         : null;
+
+    if (!isDatabaseConfigured() || previewToken) {
+      const existingPreview = decodePreviewToken(previewToken);
+      if (!existingPreview) {
+        return NextResponse.json(
+          { error: "Preview registration session expired. Please register again." },
+          { status: 400 }
+        );
+      }
+
+      const nextToken = encodePreviewToken({
+        ...existingPreview,
+        paymentStatus: memberPaymentStatus,
+        orderRef,
+        paymentMethod,
+        failureReason: outcome === "SUCCESS" ? null : failureReason || defaultReason,
+        paidAt: outcome === "SUCCESS" ? new Date().toISOString() : null,
+      });
+
+      return NextResponse.json({
+        memberId: "preview",
+        orderRef,
+        paymentStatus: memberPaymentStatus,
+        redirectUrl: `/payment/status?preview=${encodeURIComponent(nextToken)}`,
+      });
+    }
+
+    await ensureDatabaseSeeded();
+    const member = await prisma.member.findUnique({ where: { id: memberId } });
+
+    if (!member) {
+      return NextResponse.json(
+        { error: "Member registration not found" },
+        { status: 404 }
+      );
+    }
+
+    const attemptStatus =
+      outcome === "SUCCESS"
+        ? "SUCCESS"
+        : outcome === "CANCELLED"
+        ? "CANCELLED"
+        : "FAILED";
 
     await prisma.$transaction([
       prisma.paymentAttempt.create({

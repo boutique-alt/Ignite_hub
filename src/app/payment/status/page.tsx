@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { getMatchingWhatsAppGroups } from "@/lib/content";
+import { decodePreviewToken } from "@/lib/preview-token";
 import { PaymentStatusClient } from "@/components/PaymentStatusClient";
 
 export const metadata = {
@@ -17,18 +18,87 @@ async function PaymentStatusLoader({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  await ensureDatabaseSeeded();
   const params = await searchParams;
   const memberId = typeof params.memberId === "string" ? params.memberId : "";
+  const previewParam = typeof params.preview === "string" ? params.preview : "";
 
-  const member = memberId
-    ? await prisma.member.findUnique({
-        where: { id: memberId },
-        include: {
-          paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-        },
-      })
-    : null;
+  const previewMember = decodePreviewToken(previewParam);
+
+  if (previewMember) {
+    const whatsappGroups =
+      previewMember.paymentStatus === "PAID"
+        ? await getMatchingWhatsAppGroups(previewMember.state, previewMember.city)
+        : null;
+
+    return (
+      <PaymentStatusClient
+        member={{
+          id: previewMember.id,
+          registrationCode: previewMember.registrationCode,
+          fullName: previewMember.fullName,
+          businessName: previewMember.businessName,
+          businessCategory: previewMember.businessCategory,
+          email: previewMember.email,
+          phone: previewMember.phone,
+          state: previewMember.state,
+          city: previewMember.city,
+          packageName: previewMember.packageName,
+          amountInInr: previewMember.amountInInr,
+          paymentStatus: previewMember.paymentStatus,
+          paidAt: previewMember.paidAt || null,
+        }}
+        latestAttempt={{
+          orderRef: previewMember.orderRef,
+          paymentMethod: previewMember.paymentMethod || null,
+          status:
+            previewMember.paymentStatus === "PAID"
+              ? "SUCCESS"
+              : previewMember.paymentStatus,
+          failureReason: previewMember.failureReason || null,
+          createdAt: previewMember.paidAt || "2026-12-28T00:00:00.000Z",
+        }}
+        whatsappGroups={
+          whatsappGroups
+            ? {
+                panIndia: whatsappGroups.panIndia.map((g) => ({
+                  id: g.id,
+                  scope: g.scope,
+                  state: g.state,
+                  city: g.city,
+                  groupName: g.groupName,
+                  description: g.description,
+                  inviteUrl: g.inviteUrl,
+                })),
+                locationGroups: whatsappGroups.locationGroups.map((g) => ({
+                  id: g.id,
+                  scope: g.scope,
+                  state: g.state,
+                  city: g.city,
+                  groupName: g.groupName,
+                  description: g.description,
+                  inviteUrl: g.inviteUrl,
+                })),
+                hasExactCityMatch: whatsappGroups.hasExactCityMatch,
+              }
+            : null
+        }
+        previewToken={previewParam}
+      />
+    );
+  }
+
+  const member =
+    memberId && isDatabaseConfigured()
+      ? await (async () => {
+          await ensureDatabaseSeeded();
+          return prisma.member.findUnique({
+            where: { id: memberId },
+            include: {
+              paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+            },
+          });
+        })()
+      : null;
 
   if (!member) {
     return (

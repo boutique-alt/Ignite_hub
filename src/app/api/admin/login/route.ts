@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ADMIN_COOKIE_NAME, signAdminToken } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 
 const loginSchema = z.object({
@@ -12,7 +12,6 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    await ensureDatabaseSeeded();
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
 
@@ -22,6 +21,18 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Admin backend is disabled in UI Preview Mode (no cloud database configured yet).",
+        },
+        { status: 503 }
+      );
+    }
+
+    await ensureDatabaseSeeded();
 
     const admin = await prisma.adminUser.findUnique({
       where: { email: parsed.data.email.toLowerCase() },

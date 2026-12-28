@@ -3,7 +3,7 @@ import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { escapeCsvCell, formatDateTime } from "@/lib/utils";
-import { buildMemberFilter } from "@/app/api/admin/members/route";
+import { buildMemberFilter } from "@/lib/member-filter";
 
 export async function GET(request: Request) {
   const session = await getAdminSession();

@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
 
@@ -15,6 +16,27 @@ async function DashboardLoader() {
   const session = await getAdminSession();
   if (!session) {
     redirect("/admin/login");
+  }
+
+  if (!isDatabaseConfigured()) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xs">
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            Admin Database Pending Setup
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            This deployment is currently running in UI Preview Mode without a cloud database attached.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
+          >
+            Back to Website
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   await ensureDatabaseSeeded();

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 
 const trackSchema = z.object({
@@ -14,13 +14,24 @@ const trackSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    await ensureDatabaseSeeded();
     const body = await request.json();
     const parsed = trackSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid visitor payload" }, { status: 400 });
     }
+
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json({
+        visitorId: parsed.data.visitorId,
+        isConverted: false,
+        leadCaptured: parsed.data.action === "lead_capture",
+        popupShownCount: 0,
+        previewMode: true,
+      });
+    }
+
+    await ensureDatabaseSeeded();
 
     const { visitorId, page, action, capturedName, capturedPhone, capturedCity } =
       parsed.data;

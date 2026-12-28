@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
+import { DEFAULT_PACKAGES } from "@/lib/fallback-data";
+import { encodePreviewToken } from "@/lib/preview-token";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required"),
@@ -27,7 +29,6 @@ function generateCode(prefix: string): string {
 
 export async function POST(request: Request) {
   try {
-    await ensureDatabaseSeeded();
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 
@@ -42,6 +43,41 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+    const registrationCode = generateCode("IGN-2026");
+    const orderRef = generateCode("ORD");
+
+    if (!isDatabaseConfigured()) {
+      const selectedPkg =
+        DEFAULT_PACKAGES.find((p) => p.id === data.packageId) || DEFAULT_PACKAGES[1];
+
+      const previewToken = encodePreviewToken({
+        id: "preview",
+        registrationCode,
+        fullName: data.fullName,
+        businessName: data.businessName,
+        businessCategory: data.businessCategory,
+        email: data.email.toLowerCase(),
+        phone: data.phone,
+        state: data.state,
+        city: data.city,
+        packageId: selectedPkg.id,
+        packageName: selectedPkg.name,
+        amountInInr: selectedPkg.priceInInr,
+        paymentStatus: "PENDING",
+        orderRef,
+      });
+
+      return NextResponse.json({
+        memberId: "preview",
+        previewToken,
+        registrationCode,
+        orderRef,
+        amountInInr: selectedPkg.priceInInr,
+        packageName: selectedPkg.name,
+      });
+    }
+
+    await ensureDatabaseSeeded();
     const selectedPackage = await prisma.package.findUnique({
       where: { id: data.packageId },
     });
@@ -52,9 +88,6 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
-
-    const registrationCode = generateCode("IGN-2026");
-    const orderRef = generateCode("ORD");
 
     const member = await prisma.member.create({
       data: {

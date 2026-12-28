@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
+import { decodePreviewToken } from "@/lib/preview-token";
 import { formatInr } from "@/lib/utils";
 
 export const metadata = {
@@ -16,15 +17,45 @@ async function ThankYouContent({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  await ensureDatabaseSeeded();
   const params = await searchParams;
   const memberId = typeof params.memberId === "string" ? params.memberId : "";
+  const previewParam = typeof params.preview === "string" ? params.preview : "";
 
-  const member = memberId
-    ? await prisma.member.findUnique({ where: { id: memberId } })
-    : null;
+  const previewMember = decodePreviewToken(previewParam);
 
-  if (!member) {
+  let memberData: {
+    id: string;
+    registrationCode: string;
+    fullName: string;
+    businessName: string;
+    state: string;
+    city: string;
+    packageName: string;
+    amountInInr: number;
+    paymentStatus: string;
+  } | null = null;
+
+  if (previewMember) {
+    memberData = previewMember;
+  } else if (memberId && isDatabaseConfigured()) {
+    await ensureDatabaseSeeded();
+    const dbMember = await prisma.member.findUnique({ where: { id: memberId } });
+    if (dbMember) {
+      memberData = {
+        id: dbMember.id,
+        registrationCode: dbMember.registrationCode,
+        fullName: dbMember.fullName,
+        businessName: dbMember.businessName,
+        state: dbMember.state,
+        city: dbMember.city,
+        packageName: dbMember.packageNameSnapshot,
+        amountInInr: dbMember.amountInInr,
+        paymentStatus: dbMember.paymentStatus,
+      };
+    }
+  }
+
+  if (!memberData) {
     return (
       <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
         <h1 className="font-display text-2xl font-bold text-slate-900">
@@ -44,6 +75,10 @@ async function ThankYouContent({
     );
   }
 
+  const nextQuery = previewParam
+    ? `preview=${encodeURIComponent(previewParam)}`
+    : `memberId=${encodeURIComponent(memberData.id)}`;
+
   return (
     <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
       <div className="flex flex-col items-center text-center">
@@ -54,12 +89,12 @@ async function ThankYouContent({
           Step 2 of 3 • Registration Saved
         </span>
         <h1 className="mt-3 font-display text-3xl font-bold text-slate-900">
-          Thank You, {member.fullName}!
+          Thank You, {memberData.fullName}!
         </h1>
         <p className="mt-2 max-w-lg text-sm text-slate-600">
           Your business registration is saved. Complete your payment on the next screen to immediately unlock Pan-India &amp;{" "}
           <span className="font-semibold text-slate-900">
-            {member.city}, {member.state}
+            {memberData.city}, {memberData.state}
           </span>{" "}
           WhatsApp Business groups.
         </p>
@@ -70,23 +105,23 @@ async function ThankYouContent({
           <div>
             <dt className="text-xs text-slate-500">Registration Code</dt>
             <dd className="font-mono font-bold text-slate-900">
-              {member.registrationCode}
+              {memberData.registrationCode}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500">Business Name</dt>
-            <dd className="font-semibold text-slate-900">{member.businessName}</dd>
+            <dd className="font-semibold text-slate-900">{memberData.businessName}</dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500">Location</dt>
             <dd className="font-semibold text-slate-900">
-              {member.city}, {member.state}
+              {memberData.city}, {memberData.state}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500">Package &amp; Fee</dt>
             <dd className="font-semibold text-orange-600">
-              {member.packageNameSnapshot} • {formatInr(member.amountInInr)}
+              {memberData.packageName} • {formatInr(memberData.amountInInr)}
             </dd>
           </div>
         </dl>
@@ -95,16 +130,16 @@ async function ThankYouContent({
       <div className="mt-7 flex flex-col gap-3 sm:flex-row">
         <Link
           href={
-            member.paymentStatus === "PAID"
-              ? `/payment/status?memberId=${encodeURIComponent(member.id)}`
-              : `/payment?memberId=${encodeURIComponent(member.id)}`
+            memberData.paymentStatus === "PAID"
+              ? `/payment/status?${nextQuery}`
+              : `/payment?${nextQuery}`
           }
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-4 text-sm font-semibold text-white shadow-md shadow-orange-500/20 hover:bg-orange-600"
         >
           <CreditCard className="h-4 w-4" />
-          {member.paymentStatus === "PAID"
+          {memberData.paymentStatus === "PAID"
             ? "View Payment Receipt & WhatsApp Groups"
-            : `Proceed to Payment (${formatInr(member.amountInInr)})`}
+            : `Proceed to Payment (${formatInr(memberData.amountInInr)})`}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>

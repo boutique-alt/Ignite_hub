@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
+import { decodePreviewToken } from "@/lib/preview-token";
 import { PaymentGatewayClient } from "@/components/PaymentGatewayClient";
 
 export const metadata = {
@@ -17,19 +18,39 @@ async function PaymentPageContent({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  await ensureDatabaseSeeded();
   const params = await searchParams;
   const memberId = typeof params.memberId === "string" ? params.memberId : "";
+  const previewParam = typeof params.preview === "string" ? params.preview : "";
   const isRetry = params.retry === "1";
 
-  const member = memberId
-    ? await prisma.member.findUnique({
-        where: { id: memberId },
-        include: {
-          paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-        },
-      })
-    : null;
+  const previewMember = decodePreviewToken(previewParam);
+
+  if (previewMember) {
+    if (previewMember.paymentStatus === "PAID") {
+      redirect(`/payment/status?preview=${encodeURIComponent(previewParam)}`);
+    }
+    return (
+      <PaymentGatewayClient
+        member={previewMember}
+        isRetryMode={isRetry}
+        previousReason={previewMember.failureReason}
+        previewToken={previewParam}
+      />
+    );
+  }
+
+  const member =
+    memberId && isDatabaseConfigured()
+      ? await (async () => {
+          await ensureDatabaseSeeded();
+          return prisma.member.findUnique({
+            where: { id: memberId },
+            include: {
+              paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+            },
+          });
+        })()
+      : null;
 
   if (!member) {
     return (

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { getMatchingWhatsAppGroups } from "@/lib/content";
 
@@ -8,6 +8,13 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json(
+        { error: "Database unavailable in preview mode" },
+        { status: 404 }
+      );
+    }
+
     await ensureDatabaseSeeded();
     const { id } = await context.params;
 

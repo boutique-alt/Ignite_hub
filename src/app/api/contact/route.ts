@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 
 const contactSchema = z.object({
@@ -13,7 +13,6 @@ const contactSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    await ensureDatabaseSeeded();
     const body = await request.json();
     const parsed = contactSchema.safeParse(body);
 
@@ -23,6 +22,12 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json({ id: "preview-inquiry", success: true, previewMode: true });
+    }
+
+    await ensureDatabaseSeeded();
 
     const created = await prisma.contactInquiry.create({
       data: {

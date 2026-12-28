@@ -123,7 +123,11 @@ export function RegistrationForm({
         return;
       }
 
-      router.push(`/thank-you?memberId=${encodeURIComponent(data.memberId)}`);
+      if (data.previewToken) {
+        router.push(`/thank-you?preview=${encodeURIComponent(data.previewToken)}`);
+      } else {
+        router.push(`/thank-you?memberId=${encodeURIComponent(data.memberId)}`);
+      }
     } catch {
       setError("Network error while saving registration. Please try again.");
       setSubmitting(false);

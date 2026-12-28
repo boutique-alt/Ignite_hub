@@ -34,6 +34,7 @@ interface PaymentGatewayClientProps {
   };
   isRetryMode?: boolean;
   previousReason?: string | null;
+  previewToken?: string;
 }
 
 const METHODS: Array<{
@@ -72,6 +73,7 @@ export function PaymentGatewayClient({
   member,
   isRetryMode = false,
   previousReason,
+  previewToken,
 }: PaymentGatewayClientProps) {
   const router = useRouter();
   const [method, setMethod] = useState<PaymentMethod>("UPI");
@@ -94,6 +96,7 @@ export function PaymentGatewayClient({
           memberId: member.id,
           paymentMethod: method,
           outcome,
+          previewToken,
         }),
       });
       const data = await res.json();
@@ -103,10 +106,11 @@ export function PaymentGatewayClient({
         return;
       }
 
-      if (outcome === "SUCCESS") {
+      if (data.redirectUrl) {
+        router.push(data.redirectUrl);
+      } else if (outcome === "SUCCESS") {
         router.push(`/payment/status?memberId=${encodeURIComponent(member.id)}`);
       } else {
-        // Redirect back into fresh retry screen on IgniteHub (Page 3 requirement)
         router.push(
           `/payment/status?memberId=${encodeURIComponent(member.id)}&attempt=${encodeURIComponent(
             data.orderRef
