@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedActiveAdmin, recordAdminAudit } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { escapeCsvCell, formatDateTime } from "@/lib/utils";
 import { buildMemberFilter } from "@/lib/member-filter";
 
 export async function GET(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -18,6 +18,14 @@ export async function GET(request: Request) {
   const members = await prisma.member.findMany({
     where,
     orderBy,
+  });
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "MEMBERS_EXPORTED",
+    details: `Exported ${members.length} members CSV`,
+    request,
   });
 
   const headers = [

@@ -78,6 +78,15 @@ async function PaymentStatusLoader({
                   description: g.description,
                   inviteUrl: g.inviteUrl,
                 })),
+                otherGroups: whatsappGroups.otherGroups.map((g) => ({
+                  id: g.id,
+                  scope: g.scope,
+                  state: g.state,
+                  city: g.city,
+                  groupName: g.groupName,
+                  description: g.description,
+                  inviteUrl: g.inviteUrl,
+                })),
                 hasExactCityMatch: whatsappGroups.hasExactCityMatch,
               }
             : null
@@ -168,6 +177,15 @@ async function PaymentStatusLoader({
                 inviteUrl: g.inviteUrl,
               })),
               locationGroups: whatsappGroups.locationGroups.map((g) => ({
+                id: g.id,
+                scope: g.scope,
+                state: g.state,
+                city: g.city,
+                groupName: g.groupName,
+                description: g.description,
+                inviteUrl: g.inviteUrl,
+              })),
+              otherGroups: whatsappGroups.otherGroups.map((g) => ({
                 id: g.id,
                 scope: g.scope,
                 state: g.state,

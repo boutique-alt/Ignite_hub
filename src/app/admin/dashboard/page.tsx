@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedActiveAdmin } from "@/lib/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
@@ -13,7 +13,7 @@ export const metadata = {
 
 async function DashboardLoader() {
   await connection();
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     redirect("/admin/login");
   }
@@ -54,6 +54,7 @@ async function DashboardLoader() {
     <AdminDashboardShell
       adminName={session.name}
       adminEmail={session.email}
+      adminRole={session.role}
       initialStats={{
         total: members.length,
         paidCount,

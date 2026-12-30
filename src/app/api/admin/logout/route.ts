@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "@/lib/auth";
+import { ADMIN_COOKIE_NAME, getAdminSession, recordAdminAudit } from "@/lib/auth";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const session = await getAdminSession();
+  if (session) {
+    await recordAdminAudit({
+      adminId: session.sub,
+      adminEmail: session.email,
+      action: "LOGOUT",
+      request,
+    });
+  }
+
   const response = NextResponse.json({ ok: true });
   response.cookies.set(ADMIN_COOKIE_NAME, "", {
     httpOnly: true,

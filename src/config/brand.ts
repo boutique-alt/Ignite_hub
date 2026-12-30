@@ -1,5 +1,6 @@
 export interface BrandConfig {
   name: string;
+  legalEntity: string;
   shortName: string;
   tagline: string;
   description: string;
@@ -29,21 +30,22 @@ export interface BrandConfig {
  */
 export const BRAND_CONFIG: BrandConfig = {
   name: "IgniteHub",
+  legalEntity: "Innokies Technology",
   shortName: "IH",
   tagline: "Pan-India Business Networking & Growth Community",
   description:
-    "Connect with verified entrepreneurs, founders, and business owners across India through curated Pan-India and city-level WhatsApp Business communities.",
+    "Connect with verified entrepreneurs, founders, and business owners across India through curated Pan-India, City, and Category WhatsApp Business communities & events.",
   phaseLabel: "Phase 1",
-  email: "connect@ignitehub.in",
+  email: "support@ignitehub.in",
   phone: "+91 82400 17974",
   whatsappSupportNumber: "918240017974",
-  city: "Kolkata",
-  state: "West Bengal",
-  address: "Sector V, Salt Lake, Kolkata, West Bengal 700091, India",
+  city: "Pune",
+  state: "Maharashtra",
+  address: "302, Indira Chamber, Tilak Road, Pune, Maharashtra 411030, India",
   googleMapEmbedUrl:
-    "https://www.google.com/maps?q=Salt+Lake+Sector+V+Kolkata+West+Bengal+India&output=embed",
+    "https://www.google.com/maps?q=302+Indira+Chamber+Tilak+Road+Pune+411030+India&output=embed",
   googleMapDirectUrl:
-    "https://www.google.com/maps/search/?api=1&query=Salt+Lake+Sector+V+Kolkata+West+Bengal+India",
+    "https://www.google.com/maps/search/?api=1&query=302+Indira+Chamber+Tilak+Road+Pune+411030+India",
   currencySymbol: "₹",
   marketingCredit: "Pixel Solution",
   theme: {

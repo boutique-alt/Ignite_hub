@@ -1,7 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Globe2, ShieldCheck, Target, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  Globe2,
+  ShieldCheck,
+  Target,
+  Users,
+} from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand";
 import { getSiteContentMap } from "@/lib/content";
 
@@ -27,22 +34,49 @@ async function AboutContent() {
         </p>
       </div>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-3">
+      {/* Mission & Vision aligned with business growth philosophy */}
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xs">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <Target className="h-5 w-5" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-bold text-slate-900">
+            Our Mission
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            To democratize access to trusted B2B networking, lead-sharing communities, and curated business resources—enabling founders, MSMEs, startups, and service providers of every size to connect, collaborate, and grow together.
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xs">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#071A3B]">
+            <Compass className="h-5 w-5" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-bold text-slate-900">
+            Our Vision
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            To become India&apos;s most trusted digital + local business growth network where every entrepreneur—from metros to tier-2/3 hubs—discovers verified buyers, strategic partnerships, and active mentorship inside one ecosystem.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-3">
         {[
           {
-            icon: Target,
-            title: "Our Mission",
-            desc: "Empower Indian MSMEs, startups, and local businesses with instant access to trustworthy national and city-level B2B networking.",
+            icon: Globe2,
+            title: "Pan-India + City + Specialized Hubs",
+            desc: "Every verified member enters national industry groups, dedicated City/State chapters, and specialized channels tailored for B2B referrals, startups, hiring, and partner offers.",
           },
           {
-            icon: Globe2,
-            title: "Pan-India + Local Structure",
-            desc: "Unlike scattered social channels, every member enters both national industry hubs and hyper-local city/state WhatsApp circles.",
+            icon: Users,
+            title: "Live Webinars & City Meetups",
+            desc: "Beyond WhatsApp groups, our community calendar hosts weekly expert webinars, online networking mixers, and regional in-person entrepreneur meetups.",
           },
           {
             icon: ShieldCheck,
-            title: "Transparent & Vetted",
-            desc: "Every registration is tracked, categorized by industry and geography, and backed by responsive support.",
+            title: "Moderated & Verified Trust",
+            desc: "Strict anti-spam moderation, confidential onboarding verification, and direct support backed by Innokies Technology ensure high-signal conversations.",
           },
         ].map((card) => {
           const Icon = card.icon;
@@ -54,9 +88,9 @@ async function AboutContent() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="mt-4 font-display text-xl font-bold text-slate-900">
+              <h3 className="mt-4 font-display text-lg font-bold text-slate-900">
                 {card.title}
-              </h2>
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{card.desc}</p>
             </div>
           );
@@ -70,10 +104,10 @@ async function AboutContent() {
           </div>
           <div>
             <h3 className="font-display text-xl font-bold text-slate-900">
-              Join 2,400+ Active Business Owners
+              Join 2,400+ Active Business Owners Across India
             </h3>
             <p className="mt-1 text-sm text-slate-600">
-              Explore our membership packages and unlock Pan-India &amp; city WhatsApp groups today.
+              Explore our membership packages and unlock Pan-India, City &amp; specialized WhatsApp hubs today.
             </p>
           </div>
         </div>

@@ -7,6 +7,8 @@ import { INDIA_STATES_CITIES } from "@/lib/india-locations";
 
 const VISITOR_KEY = "ignitehub_visitor_id";
 const POPUP_COOLDOWN_KEY = "ignitehub_popup_last_shown_at";
+const BOOTSTRAP_CACHE_KEY = "ignitehub_bootstrap_cache";
+const BOOTSTRAP_TTL_MS = 2 * 60 * 1000;
 const POPUP_INTERVAL_MS = 45 * 1000; // Recurring prompt every 45s across pages if user hasn't registered
 
 function getOrCreateVisitorId(): string {
@@ -45,26 +47,64 @@ export function VisitorPopupManager() {
     };
   }, []);
 
+  const isAdminRoute = pathname.startsWith("/admin");
   const isFunnelOrAdmin =
+    isAdminRoute ||
     pathname.startsWith("/register") ||
     pathname.startsWith("/thank-you") ||
-    pathname.startsWith("/payment") ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/payment");
 
   useEffect(() => {
+    if (isAdminRoute) return;
     let active = true;
+
+    try {
+      const cachedRaw = window.sessionStorage.getItem(BOOTSTRAP_CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw) as {
+          popupTitle?: string;
+          popupSubtitle?: string;
+          expiresAt?: number;
+        };
+        if (cached.expiresAt && cached.expiresAt > Date.now()) {
+          queueMicrotask(() => {
+            if (!active || !mountedRef.current) return;
+            if (cached.popupTitle) setPopupTitle(cached.popupTitle);
+            if (cached.popupSubtitle) setPopupSubtitle(cached.popupSubtitle);
+          });
+          return () => {
+            active = false;
+          };
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     fetch("/api/public/bootstrap")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !mountedRef.current) return;
         if (data?.popupTitle) setPopupTitle(data.popupTitle);
         if (data?.popupSubtitle) setPopupSubtitle(data.popupSubtitle);
+        try {
+          window.sessionStorage.setItem(
+            BOOTSTRAP_CACHE_KEY,
+            JSON.stringify({
+              popupTitle: data?.popupTitle,
+              popupSubtitle: data?.popupSubtitle,
+              expiresAt: Date.now() + BOOTSTRAP_TTL_MS,
+            })
+          );
+        } catch {
+          // Ignore storage errors
+        }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdminRoute]);
 
   const trackAction = useCallback(
     async (
@@ -94,18 +134,33 @@ export function VisitorPopupManager() {
   );
 
   useEffect(() => {
+    if (isAdminRoute) return;
     let cancelled = false;
 
     async function trackAndSchedule() {
-      const result = await trackAction("pageview");
-      if (cancelled || !mountedRef.current) return;
-      if (result?.isConverted) {
-        setIsConverted(true);
-        return;
+      const dedupeKey = `ignitehub_tracked_${pathname}`;
+      let shouldSkipTrack = false;
+      try {
+        const lastTrack = Number(window.sessionStorage.getItem(dedupeKey) || "0");
+        if (Date.now() - lastTrack < 3000) {
+          shouldSkipTrack = true;
+        } else {
+          window.sessionStorage.setItem(dedupeKey, String(Date.now()));
+        }
+      } catch {
+        // Ignore storage errors
       }
 
-      if (isFunnelOrAdmin) {
-        setOpen(false);
+      if (!shouldSkipTrack) {
+        const result = await trackAction("pageview");
+        if (cancelled || !mountedRef.current) return;
+        if (result?.isConverted) {
+          setIsConverted(true);
+          return;
+        }
+      }
+
+      if (isFunnelOrAdmin || isConverted) {
         return;
       }
 
@@ -148,7 +203,7 @@ export function VisitorPopupManager() {
       if (cleanupTimer) cleanupTimer();
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [pathname, isFunnelOrAdmin, isConverted, trackAction]);
+  }, [pathname, isAdminRoute, isFunnelOrAdmin, isConverted, trackAction]);
 
   const handleDismiss = () => {
     setOpen(false);

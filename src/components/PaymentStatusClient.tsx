@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Globe2,
+  Layers,
   MapPin,
   MessageCircle,
   Printer,
@@ -50,6 +51,7 @@ interface PaymentStatusClientProps {
   whatsappGroups: {
     panIndia: WhatsAppItem[];
     locationGroups: WhatsAppItem[];
+    otherGroups?: WhatsAppItem[];
     hasExactCityMatch: boolean;
   } | null;
   previewToken?: string;
@@ -307,6 +309,64 @@ export function PaymentStatusClient({
           </div>
         </div>
       )}
+
+      {/* (C) Other / Specialized Industry & Category Hubs */}
+      {whatsappGroups &&
+        whatsappGroups.otherGroups &&
+        whatsappGroups.otherGroups.length > 0 && (
+          <div className="rounded-3xl border border-indigo-200 bg-indigo-50/30 p-6 shadow-xs sm:p-7">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-slate-900">
+                    (C) Other Specialized &amp; Category WhatsApp Hubs
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Additional special-interest channels for startups, hiring &amp; member offers
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                {whatsappGroups.otherGroups.length} Unlocked
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-3 md:grid-cols-2">
+              {whatsappGroups.otherGroups.map((g) => {
+                const clicked = joinedIds.includes(g.id);
+                return (
+                  <div
+                    key={g.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-indigo-200 bg-white p-4 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="font-display text-sm font-bold text-slate-900">
+                        {g.groupName}
+                      </p>
+                      {g.description && (
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {g.description}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleJoinClick(g)}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      {clicked ? "Re-open Group" : "Join WhatsApp"}
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedActiveAdmin, recordAdminAudit } from "@/lib/auth";
+import { invalidatePublicContentCache } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 
@@ -15,7 +16,7 @@ const updateContentSchema = z.object({
 });
 
 export async function GET() {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -27,7 +28,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -54,6 +55,15 @@ export async function PATCH(request: Request) {
   revalidatePath("/about");
   revalidatePath("/benefits");
   revalidatePath("/package-details");
+  invalidatePublicContentCache();
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "SITE_CONTENT_UPDATED",
+    details: `Updated ${parsed.data.items.length} CMS key(s)`,
+    request,
+  });
 
   return NextResponse.json({ ok: true });
 }

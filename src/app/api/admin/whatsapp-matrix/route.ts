@@ -1,11 +1,13 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedActiveAdmin, recordAdminAudit } from "@/lib/auth";
+import { invalidatePublicContentCache } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 
 const createGroupSchema = z.object({
-  scope: z.enum(["PAN_INDIA", "LOCATION"]),
+  scope: z.enum(["PAN_INDIA", "LOCATION", "OTHER"]),
   state: z.string().trim().optional().nullable(),
   city: z.string().trim().optional().nullable(),
   groupName: z.string().trim().min(2),
@@ -21,7 +23,7 @@ const updateGroupSchema = createGroupSchema.partial().extend({
 });
 
 export async function GET() {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -33,7 +35,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -58,8 +60,8 @@ export async function POST(request: Request) {
   const created = await prisma.whatsAppGroup.create({
     data: {
       scope: d.scope,
-      state: d.scope === "PAN_INDIA" ? null : d.state || null,
-      city: d.scope === "PAN_INDIA" ? null : d.city || null,
+      state: d.scope === "LOCATION" ? d.state || null : null,
+      city: d.scope === "LOCATION" ? d.city || null : null,
       groupName: d.groupName,
       description: d.description || null,
       inviteUrl: d.inviteUrl,
@@ -69,11 +71,25 @@ export async function POST(request: Request) {
     },
   });
 
+  invalidatePublicContentCache();
+  revalidatePath("/");
+  revalidatePath("/community");
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "WHATSAPP_GROUP_CREATED",
+    details: `Added ${created.groupName} (${created.scope}${
+      created.city ? ` - ${created.city}` : ""
+    })`,
+    request,
+  });
+
   return NextResponse.json({ group: created });
 }
 
 export async function PATCH(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -88,20 +104,51 @@ export async function PATCH(request: Request) {
   }
 
   const { id, ...fields } = parsed.data;
+  const existing = await prisma.whatsAppGroup.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "WhatsApp group not found" }, { status: 404 });
+  }
+
+  const nextScope = fields.scope ?? existing.scope;
+  const nextState =
+    nextScope === "LOCATION" ? fields.state ?? existing.state : null;
+  const nextCity =
+    nextScope === "LOCATION" ? fields.city ?? existing.city : null;
+
+  if (nextScope === "LOCATION" && (!nextState || !nextCity)) {
+    return NextResponse.json(
+      { error: "State and City are required for location-based groups" },
+      { status: 400 }
+    );
+  }
+
   const updated = await prisma.whatsAppGroup.update({
     where: { id },
     data: {
       ...fields,
-      state: fields.scope === "PAN_INDIA" ? null : fields.state,
-      city: fields.scope === "PAN_INDIA" ? null : fields.city,
+      scope: nextScope,
+      state: nextState,
+      city: nextCity,
     },
+  });
+
+  invalidatePublicContentCache();
+  revalidatePath("/");
+  revalidatePath("/community");
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "WHATSAPP_GROUP_UPDATED",
+    details: `Updated ${updated.groupName}`,
+    request,
   });
 
   return NextResponse.json({ group: updated });
 }
 
 export async function DELETE(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -113,5 +160,16 @@ export async function DELETE(request: Request) {
   }
 
   await prisma.whatsAppGroup.delete({ where: { id } });
+  invalidatePublicContentCache();
+  revalidatePath("/");
+  revalidatePath("/community");
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "WHATSAPP_GROUP_DELETED",
+    details: `Deleted WhatsApp group ${id}`,
+    request,
+  });
   return NextResponse.json({ ok: true });
 }

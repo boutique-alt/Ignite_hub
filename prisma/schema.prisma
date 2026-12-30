@@ -1,21 +1,61 @@
-// Switch provider to "postgresql" and update DATABASE_URL to connect Supabase/Postgres in production.
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         String   @default("ADMIN")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  passwordHash   String
+  role           String    @default("MANAGER") // SUPER_ADMIN | MANAGER
+  isActive       Boolean   @default(true)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  resetTokens PasswordResetToken[]
+  auditLogs   AdminAuditLog[]
+
+  @@map("admin_users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  adminId   String
+  tokenHash String    @unique
+  purpose   String    @default("RESET") // RESET | INVITE
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("password_reset_tokens")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  adminEmail String
+  action     String
+  details    String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+  @@index([createdAt])
+  @@map("admin_audit_logs")
 }
 
 model Package {
@@ -35,6 +75,8 @@ model Package {
   updatedAt          DateTime @updatedAt
 
   members Member[]
+
+  @@map("packages")
 }
 
 model SiteContent {
@@ -43,6 +85,8 @@ model SiteContent {
   label     String
   value     String
   updatedAt DateTime @updatedAt
+
+  @@map("site_content")
 }
 
 model Member {
@@ -68,9 +112,11 @@ model Member {
   package         Package          @relation(fields: [packageId], references: [id])
   paymentAttempts PaymentAttempt[]
 
+  @@index([packageId])
   @@index([state, city])
   @@index([paymentStatus])
   @@index([email])
+  @@map("members")
 }
 
 model PaymentAttempt {
@@ -88,11 +134,12 @@ model PaymentAttempt {
   member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
 
   @@index([memberId])
+  @@map("payment_attempts")
 }
 
 model WhatsAppGroup {
   id          String   @id @default(cuid())
-  scope       String   // PAN_INDIA | LOCATION
+  scope       String   // PAN_INDIA | LOCATION | OTHER
   state       String?
   city        String?
   groupName   String
@@ -106,6 +153,7 @@ model WhatsAppGroup {
   updatedAt   DateTime @updatedAt
 
   @@index([scope, state, city])
+  @@map("whatsapp_groups")
 }
 
 model VisitorSession {
@@ -127,6 +175,7 @@ model VisitorSession {
 
   @@index([leadCaptured])
   @@index([convertedMemberId])
+  @@map("visitor_sessions")
 }
 
 model ContactInquiry {
@@ -138,4 +187,24 @@ model ContactInquiry {
   message   String
   status    String   @default("NEW") // NEW | REVIEWED
   createdAt DateTime @default(now())
+
+  @@map("contact_inquiries")
+}
+
+model CommunityEvent {
+  id              String   @id @default(cuid())
+  title           String
+  eventType       String   @default("WEBINAR") // WEBINAR | MEETUP | WORKSHOP
+  eventDateLabel  String
+  locationLabel   String   @default("Online / Pan-India")
+  description     String
+  registrationUrl String?
+  isFeatured      Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("community_events")
 }

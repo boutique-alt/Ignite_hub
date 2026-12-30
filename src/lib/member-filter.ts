@@ -22,13 +22,13 @@ export function buildMemberFilter(searchParams: URLSearchParams) {
   }
   if (q) {
     where.OR = [
-      { fullName: { contains: q } },
-      { businessName: { contains: q } },
-      { email: { contains: q } },
-      { phone: { contains: q } },
-      { registrationCode: { contains: q } },
-      { city: { contains: q } },
-      { state: { contains: q } },
+      { fullName: { contains: q, mode: "insensitive" } },
+      { businessName: { contains: q, mode: "insensitive" } },
+      { email: { contains: q, mode: "insensitive" } },
+      { phone: { contains: q, mode: "insensitive" } },
+      { registrationCode: { contains: q, mode: "insensitive" } },
+      { city: { contains: q, mode: "insensitive" } },
+      { state: { contains: q, mode: "insensitive" } },
     ];
   }
 

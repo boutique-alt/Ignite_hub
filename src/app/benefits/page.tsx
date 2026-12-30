@@ -1,11 +1,12 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  CalendarDays,
   CheckCircle2,
   Globe2,
+  Handshake,
   Layers,
   MapPin,
-  MessageSquareMore,
   ShieldCheck,
   Zap,
 } from "lucide-react";
@@ -18,56 +19,56 @@ export const metadata = {
 const BENEFITS = [
   {
     icon: Globe2,
-    title: "Pan-India B2B Reach",
+    title: "Pan-India B2B Reach & Referrals",
     points: [
-      "Connect directly with business owners from 24+ Indian states",
-      "Discover national suppliers, OEM manufacturers, and wholesale partners",
-      "Expand distribution beyond your home city without middlemen",
+      "Connect directly with verified business owners across 24+ Indian states",
+      "Discover prospective clients, national suppliers, OEMs, and wholesale partners",
+      "Expand distribution and B2B deal flow beyond your home city",
     ],
   },
   {
     icon: MapPin,
-    title: "City & State Targeted WhatsApp Groups",
+    title: "City, State & Specialized ('Other') Groups",
     points: [
-      "Automatic allocation to multiple city/state WhatsApp Business groups",
-      "Build local trust, referrals, and in-person business meetups",
-      "Tap into regional buyers looking for nearby service providers",
+      "Automatic allocation to your local City & State WhatsApp Business hubs",
+      "Access specialized channels for Startups, Hiring/Internships & Partner Deals",
+      "Build high-trust regional relationships and in-person local referrals",
+    ],
+  },
+  {
+    icon: CalendarDays,
+    title: "Weekly Webinars, Mixers & Workshops",
+    points: [
+      "Join online entrepreneur webinars on marketing, sales, leadership & tech",
+      "Participate in structured Pan-India networking mixers and pitch rooms",
+      "Get early invites to regional city coffee meetups and roundtables",
+    ],
+  },
+  {
+    icon: Handshake,
+    title: "Strategic Collaborations & Vendor Discovery",
+    points: [
+      "Cross-referrals across 12+ industries including IT, MSME, Finance & Trade",
+      "Direct access to hiring talent, agency partners, and co-bidding opportunities",
+      "Member-only partner offers, software discounts, and B2B deal alerts",
     ],
   },
   {
     icon: Zap,
-    title: "Instant Onboarding Right After Payment",
+    title: "Instant Onboarding & Payment Retry Protection",
     points: [
-      "Zero manual waiting — group invite links appear immediately on Payment Acknowledgement",
-      "Smooth payment retry screen if your bank/UPI ever disconnects",
-      "Printable membership code and order acknowledgement",
-    ],
-  },
-  {
-    icon: MessageSquareMore,
-    title: "High-Signal Business Conversations",
-    points: [
-      "Dedicated channels for MSME/Trade, Founders, and Digital/Agency Services",
-      "Moderated community rules to keep groups clean and deal-focused",
-      "Weekly requirement & partnership posting opportunities",
+      "Zero manual waiting — WhatsApp invite links unlock immediately after payment",
+      "Automatic payment retry protection preserves your registration if UPI/bank drops",
+      "Instant Registration Code & printable Order Acknowledgement",
     ],
   },
   {
     icon: Layers,
-    title: "Multi-Industry Collaboration",
+    title: "Moderated High-Trust Environment",
     points: [
-      "12+ active business sectors represented in one ecosystem",
-      "Cross-referrals between marketing, IT, finance, logistics, and manufacturing",
-      "Co-bidding & joint venture discovery for larger contracts",
-    ],
-  },
-  {
-    icon: ShieldCheck,
-    title: "Dedicated Member Support",
-    points: [
-      "Direct WhatsApp & email onboarding assistance",
-      "Automatic replacement group links whenever a group reaches capacity",
-      "Transparent membership terms and clear documentation",
+      "Clear anti-spam guidelines so discussions remain strictly business-focused",
+      "Confidential onboarding & verification protecting member contact privacy",
+      "Active capacity management replacing full WhatsApp groups promptly",
     ],
   },
 ];
@@ -83,7 +84,7 @@ export default function BenefitsPage() {
           Everything You Unlock With {BRAND_CONFIG.name}
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">
-          Designed for business owners who want measurable leads, trusted vendor connections, and strong regional presence without wasting time on cold outreach.
+          Built for founders and business owners seeking qualified B2B leads, trusted partnerships, curated WhatsApp groups, and growth events without cold-outreach noise.
         </p>
       </div>
 
@@ -116,14 +117,24 @@ export default function BenefitsPage() {
 
       <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl bg-slate-900 p-8 text-white sm:flex-row sm:items-center sm:p-10">
         <div>
-          <h2 className="font-display text-2xl font-bold sm:text-3xl">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-orange-400">
+            <ShieldCheck className="h-4 w-4" />
+            Pan-India Business Community
+          </div>
+          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
             See Package Pricing &amp; Start Today
           </h2>
           <p className="mt-1.5 text-sm text-slate-300">
-            Compare plans or jump straight into registration to lock in your city groups.
+            Compare plans, explore upcoming community events, or jump straight into registration.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link
+            href="/community"
+            className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Community &amp; Events
+          </Link>
           <Link
             href="/package-details"
             className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"

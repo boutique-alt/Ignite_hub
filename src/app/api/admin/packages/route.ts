@@ -1,10 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedActiveAdmin, recordAdminAudit } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
-import { parseFeatures } from "@/lib/content";
+import { invalidatePublicContentCache, parseFeatures } from "@/lib/content";
 
 const packageSchema = z.object({
   id: z.string().optional(),
@@ -21,7 +21,7 @@ const packageSchema = z.object({
 });
 
 export async function GET() {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -40,7 +40,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -79,6 +79,15 @@ export async function POST(request: Request) {
   revalidatePath("/");
   revalidatePath("/package-details");
   revalidatePath("/register");
+  invalidatePublicContentCache();
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "PACKAGE_CREATED",
+    details: `Created package ${created.name} (INR ${created.priceInInr})`,
+    request,
+  });
 
   return NextResponse.json({
     package: { ...created, features: parseFeatures(created.featuresJson) },
@@ -86,7 +95,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getAdminSession();
+  const session = await getVerifiedActiveAdmin();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -120,8 +129,64 @@ export async function PATCH(request: Request) {
   revalidatePath("/");
   revalidatePath("/package-details");
   revalidatePath("/register");
+  invalidatePublicContentCache();
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "PACKAGE_UPDATED",
+    details: `Updated package ${updated.name} (INR ${updated.priceInInr})`,
+    request,
+  });
 
   return NextResponse.json({
     package: { ...updated, features: parseFeatures(updated.featuresJson) },
   });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getVerifiedActiveAdmin();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "Missing package ID" }, { status: 400 });
+  }
+
+  const existing = await prisma.package.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "Package not found" }, { status: 404 });
+  }
+
+  const enrolledCount = await prisma.member.count({
+    where: { packageId: id },
+  });
+  if (enrolledCount > 0) {
+    return NextResponse.json(
+      {
+        error: `Cannot delete "${existing.name}" because ${enrolledCount} member(s) are enrolled in it. Uncheck Active to hide it instead.`,
+      },
+      { status: 409 }
+    );
+  }
+
+  await prisma.package.delete({ where: { id } });
+
+  revalidatePath("/");
+  revalidatePath("/package-details");
+  revalidatePath("/register");
+  invalidatePublicContentCache();
+
+  await recordAdminAudit({
+    adminId: session.sub,
+    adminEmail: session.email,
+    action: "PACKAGE_DELETED",
+    details: `Deleted package ${existing.name}`,
+    request,
+  });
+
+  return NextResponse.json({ ok: true });
 }

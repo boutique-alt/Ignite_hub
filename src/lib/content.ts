@@ -2,8 +2,11 @@ import { isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { ensureDatabaseSeeded } from "@/lib/seed";
 import {
   buildDefaultSiteContentMap,
+  DEFAULT_COMMUNITY_EVENTS,
   DEFAULT_PACKAGES,
   DEFAULT_WHATSAPP_GROUPS,
+  FallbackCommunityEvent,
+  FallbackWhatsAppGroup,
 } from "@/lib/fallback-data";
 
 export interface PublicPackage {
@@ -21,6 +24,33 @@ export interface PublicPackage {
   sortOrder: number;
 }
 
+const CACHE_TTL_MS = 15_000;
+
+interface PublicCacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const globalForPublicCache = globalThis as unknown as {
+  ignitePublicCache?: {
+    siteContent?: PublicCacheEntry<Record<string, string>>;
+    packages?: PublicCacheEntry<PublicPackage[]>;
+    whatsappMatrix?: PublicCacheEntry<FallbackWhatsAppGroup[]>;
+    events?: PublicCacheEntry<FallbackCommunityEvent[]>;
+  };
+};
+
+function getCacheStore() {
+  if (!globalForPublicCache.ignitePublicCache) {
+    globalForPublicCache.ignitePublicCache = {};
+  }
+  return globalForPublicCache.ignitePublicCache;
+}
+
+export function invalidatePublicContentCache(): void {
+  globalForPublicCache.ignitePublicCache = {};
+}
+
 export function parseFeatures(featuresJson: string): string[] {
   try {
     const parsed = JSON.parse(featuresJson);
@@ -33,6 +63,11 @@ export function parseFeatures(featuresJson: string): string[] {
 }
 
 export async function getSiteContentMap(): Promise<Record<string, string>> {
+  const store = getCacheStore();
+  if (store.siteContent && store.siteContent.expiresAt > Date.now()) {
+    return store.siteContent.value;
+  }
+
   const map = buildDefaultSiteContentMap();
   if (!isDatabaseConfigured()) return map;
 
@@ -42,6 +77,7 @@ export async function getSiteContentMap(): Promise<Record<string, string>> {
     for (const row of rows) {
       map[row.key] = row.value;
     }
+    store.siteContent = { value: map, expiresAt: Date.now() + CACHE_TTL_MS };
     return map;
   } catch {
     return map;
@@ -49,6 +85,11 @@ export async function getSiteContentMap(): Promise<Record<string, string>> {
 }
 
 export async function getActivePackages(): Promise<PublicPackage[]> {
+  const store = getCacheStore();
+  if (store.packages && store.packages.expiresAt > Date.now()) {
+    return store.packages.value;
+  }
+
   if (!isDatabaseConfigured()) return DEFAULT_PACKAGES;
 
   try {
@@ -57,7 +98,7 @@ export async function getActivePackages(): Promise<PublicPackage[]> {
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { priceInInr: "asc" }],
     });
-    return packages.map((pkg) => ({
+    const mapped = packages.map((pkg) => ({
       id: pkg.id,
       slug: pkg.slug,
       name: pkg.name,
@@ -71,20 +112,34 @@ export async function getActivePackages(): Promise<PublicPackage[]> {
       isActive: pkg.isActive,
       sortOrder: pkg.sortOrder,
     }));
+    store.packages = { value: mapped, expiresAt: Date.now() + CACHE_TTL_MS };
+    return mapped;
   } catch {
     return DEFAULT_PACKAGES;
   }
 }
 
-export async function getActiveWhatsAppMatrix() {
+export async function getActiveWhatsAppMatrix(): Promise<
+  FallbackWhatsAppGroup[]
+> {
+  const store = getCacheStore();
+  if (store.whatsappMatrix && store.whatsappMatrix.expiresAt > Date.now()) {
+    return store.whatsappMatrix.value;
+  }
+
   if (!isDatabaseConfigured()) return DEFAULT_WHATSAPP_GROUPS;
 
   try {
     await ensureDatabaseSeeded();
-    return await prisma.whatsAppGroup.findMany({
+    const rows = await prisma.whatsAppGroup.findMany({
       where: { isActive: true },
       orderBy: [{ scope: "asc" }, { sortOrder: "asc" }, { groupName: "asc" }],
     });
+    store.whatsappMatrix = {
+      value: rows,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
+    return rows;
   } catch {
     return DEFAULT_WHATSAPP_GROUPS;
   }
@@ -109,9 +164,35 @@ export async function getMatchingWhatsAppGroups(state: string, city: string) {
       !exactCityMatches.some((exact) => exact.id === g.id)
   );
 
+  const otherGroups = allActive.filter((g) => g.scope === "OTHER");
+
   return {
     panIndia,
     locationGroups: [...exactCityMatches, ...stateFallbackMatches],
+    otherGroups,
     hasExactCityMatch: exactCityMatches.length > 0,
   };
+}
+
+export async function getActiveCommunityEvents(): Promise<
+  FallbackCommunityEvent[]
+> {
+  const store = getCacheStore();
+  if (store.events && store.events.expiresAt > Date.now()) {
+    return store.events.value;
+  }
+
+  if (!isDatabaseConfigured()) return DEFAULT_COMMUNITY_EVENTS;
+
+  try {
+    await ensureDatabaseSeeded();
+    const rows = await prisma.communityEvent.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    });
+    store.events = { value: rows, expiresAt: Date.now() + CACHE_TTL_MS };
+    return rows;
+  } catch {
+    return DEFAULT_COMMUNITY_EVENTS;
+  }
 }

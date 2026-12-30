@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
-import { ensureDatabaseSeeded } from "@/lib/seed";
 
 const trackSchema = z.object({
   visitorId: z.string().min(6),
@@ -30,8 +29,6 @@ export async function POST(request: Request) {
         previewMode: true,
       });
     }
-
-    await ensureDatabaseSeeded();
 
     const { visitorId, page, action, capturedName, capturedPhone, capturedCity } =
       parsed.data;

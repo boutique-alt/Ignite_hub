@@ -11,8 +11,8 @@ function AdminLoginForm() {
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get("redirect") || "/admin/dashboard";
 
-  const [email, setEmail] = useState("admin@ignitehub.in");
-  const [password, setPassword] = useState("Admin@Ignite2026");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -101,11 +101,14 @@ function AdminLoginForm() {
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3 text-xs text-slate-500">
-          <p className="font-semibold text-slate-700">Default Demo Credentials:</p>
-          <p className="mt-0.5 font-mono">
-            admin@ignitehub.in / Admin@Ignite2026
-          </p>
+        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs">
+          <span className="text-slate-500">Trouble signing in?</span>
+          <Link
+            href="/admin/forgot-password"
+            className="font-semibold text-[#FF6B00] hover:underline"
+          >
+            Forgot / Reset Password
+          </Link>
         </div>
 
         <Link

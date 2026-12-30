@@ -8,7 +8,9 @@ export async function proxy(request: NextRequest) {
   const isProtectedAdminApi =
     pathname.startsWith("/api/admin") &&
     !pathname.startsWith("/api/admin/login") &&
-    !pathname.startsWith("/api/admin/logout");
+    !pathname.startsWith("/api/admin/logout") &&
+    !pathname.startsWith("/api/admin/forgot-password") &&
+    !pathname.startsWith("/api/admin/reset-password");
 
   if (!isAdminDashboard && !isProtectedAdminApi) {
     return NextResponse.next();

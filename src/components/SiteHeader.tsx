@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -73,13 +73,6 @@ export function SiteHeader() {
 
           <div className="hidden items-center lg:flex lg:gap-3 xl:gap-4 2xl:gap-5 shrink-0">
             <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 lg:text-[14px] 2xl:text-[15px] font-medium text-[#071A3B] transition-colors hover:bg-slate-100 hover:text-[#FF6B00]"
-            >
-              <ShieldCheck className="h-4 w-4 text-[#3B4A63]" aria-hidden="true" />
-              <span>Admin</span>
-            </Link>
-            <Link
               href="/register"
               className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#FF6B00] lg:px-5 2xl:px-6 py-2.5 lg:py-3 lg:text-[14px] 2xl:text-[15px] font-semibold text-white shadow-[0_8px_20px_-4px_rgba(255,107,0,0.45)] transition-all hover:bg-[#EA580C] hover:shadow-[0_10px_24px_-4px_rgba(255,107,0,0.55)]"
             >
@@ -129,13 +122,6 @@ export function SiteHeader() {
                 className="rounded-2xl px-4 py-2.5 text-sm font-medium text-[#071A3B] hover:bg-slate-50"
               >
                 FAQ
-              </Link>
-              <Link
-                href="/admin/login"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-2xl px-4 py-2.5 text-sm font-medium text-[#3B4A63] hover:bg-slate-50"
-              >
-                Admin Portal
               </Link>
               <Link
                 href="/register"

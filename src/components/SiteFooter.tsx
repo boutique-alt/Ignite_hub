@@ -94,15 +94,15 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/terms" className="hover:text-orange-400 transition-colors">
-                  Terms, Refund & Cancellation
+                  Terms of Service
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/admin/login"
+                  href="/refund-policy"
                   className="hover:text-orange-400 transition-colors"
                 >
-                  Administrator Login
+                  Refund &amp; Cancellation Policy
                 </Link>
               </li>
             </ul>
@@ -138,7 +138,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>
-            © 2026 {BRAND_CONFIG.name}. All rights reserved.
+            © 2026 {BRAND_CONFIG.name} ({BRAND_CONFIG.legalEntity}). All rights reserved.
           </p>
           <p>Digital Marketing Partner: {BRAND_CONFIG.marketingCredit}</p>
         </div>

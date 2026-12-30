@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Calendar,
   ExternalLink,
   Eye,
   IndianRupee,
   LogOut,
   MessageCircle,
   PackageCheck,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -17,13 +19,16 @@ import { MembersTab } from "@/components/admin/MembersTab";
 import { WhatsAppMatrixTab } from "@/components/admin/WhatsAppMatrixTab";
 import { PackagesContentTab } from "@/components/admin/PackagesContentTab";
 import { VisitorsInquiriesTab } from "@/components/admin/VisitorsInquiriesTab";
+import { EventsTab } from "@/components/admin/EventsTab";
+import { AdminTeamTab } from "@/components/admin/AdminTeamTab";
 import { cn, formatInr } from "@/lib/utils";
 
-type TabId = "members" | "whatsapp" | "cms" | "visitors";
+type TabId = "members" | "whatsapp" | "events" | "cms" | "visitors" | "team";
 
 interface AdminDashboardShellProps {
   adminName: string;
   adminEmail: string;
+  adminRole: string;
   initialStats: {
     total: number;
     paidCount: number;
@@ -35,6 +40,7 @@ interface AdminDashboardShellProps {
 export function AdminDashboardShell({
   adminName,
   adminEmail,
+  adminRole,
   initialStats,
 }: AdminDashboardShellProps) {
   const router = useRouter();
@@ -49,11 +55,17 @@ export function AdminDashboardShell({
     router.refresh();
   };
 
+  const isSuperAdmin = adminRole === "SUPER_ADMIN";
+
   const tabs: Array<{ id: TabId; label: string; icon: typeof Users }> = [
     { id: "members", label: "Members (Paid / Unpaid)", icon: Users },
     { id: "whatsapp", label: "WhatsApp Location Matrix", icon: MessageCircle },
+    { id: "events", label: "Community Events", icon: Calendar },
     { id: "cms", label: "Packages & Content CMS", icon: PackageCheck },
     { id: "visitors", label: "Visitors & Inquiries", icon: Eye },
+    ...(isSuperAdmin
+      ? [{ id: "team" as const, label: "Team & Security", icon: ShieldCheck }]
+      : []),
   ];
 
   return (
@@ -70,7 +82,12 @@ export function AdminDashboardShell({
 
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-slate-900">{adminName}</p>
+              <p className="text-xs font-semibold text-slate-900">
+                {adminName}{" "}
+                <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                  {adminRole}
+                </span>
+              </p>
               <p className="text-[11px] text-slate-500">{adminEmail}</p>
             </div>
             <Link
@@ -159,8 +176,10 @@ export function AdminDashboardShell({
         {/* Active Panel */}
         {activeTab === "members" && <MembersTab onStatsChange={setStats} />}
         {activeTab === "whatsapp" && <WhatsAppMatrixTab />}
+        {activeTab === "events" && <EventsTab />}
         {activeTab === "cms" && <PackagesContentTab />}
         {activeTab === "visitors" && <VisitorsInquiriesTab />}
+        {isSuperAdmin && activeTab === "team" && <AdminTeamTab />}
       </div>
     </div>
   );

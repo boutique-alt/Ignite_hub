@@ -1,11 +1,13 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
   Globe2,
+  Layers,
   Lock,
   MapPin,
   ShieldCheck,
@@ -77,6 +79,7 @@ export function RegistrationForm({
     return citiesForSelectedState[0] || "Kolkata";
   });
 
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,6 +95,12 @@ export function RegistrationForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!acceptedTerms) {
+      setError(
+        "Please agree to the Terms of Service and community guidelines before continuing."
+      );
+      return;
+    }
     setSubmitting(true);
 
     const visitorId =
@@ -302,16 +311,40 @@ export function RegistrationForm({
           </div>
         </div>
 
+        {/* Terms Agreement & Confidentiality Notice */}
+        <div className="space-y-3 pt-1">
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              required
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-orange-500 accent-[#FF6B00] focus:ring-orange-500"
+            />
+            <span>
+              I agree to the{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                className="font-semibold text-[#FF6B00] hover:underline"
+              >
+                Terms of Service
+              </Link>{" "}
+              and community guidelines.
+            </span>
+          </label>
+
+          <div className="rounded-xl border-l-4 border-[#FF6B00] bg-[#FEF4EC] px-4 py-3 text-xs leading-relaxed text-slate-700">
+            The information shared here is strictly confidential and will be used solely for community onboarding and verification purposes.
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-4 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-orange-600 disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-4 text-sm font-semibold text-white shadow-md shadow-orange-500/20 transition-all hover:bg-[#E56000] disabled:opacity-60"
         >
-          {submitting
-            ? "Saving Registration..."
-            : `Continue to Confirmation & Payment (${
-                activePackage ? formatInr(activePackage.priceInInr) : ""
-              })`}
+          {submitting ? "Submitting Details..." : "Submit Details & Continue"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </form>
@@ -367,6 +400,15 @@ export function RegistrationForm({
                 (B) {city}, {state} Groups:
               </span>{" "}
               Local city &amp; state WhatsApp Business groups matched to your selection.
+            </p>
+          </div>
+          <div className="flex items-start gap-3">
+            <Layers className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
+            <p className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">
+                (C) Other / Specialized Hubs:
+              </span>{" "}
+              Curated category groups for startups, hiring, partner offers &amp; collaborations.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">

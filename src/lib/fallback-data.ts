@@ -27,6 +27,19 @@ export interface FallbackWhatsAppGroup {
   sortOrder: number;
 }
 
+export interface FallbackCommunityEvent {
+  id: string;
+  title: string;
+  eventType: string;
+  eventDateLabel: string;
+  locationLabel: string;
+  description: string;
+  registrationUrl: string | null;
+  isFeatured: boolean;
+  isActive: boolean;
+  sortOrder: number;
+}
+
 export const DEFAULT_SITE_CONTENT: Array<{
   key: string;
   section: string;
@@ -56,14 +69,15 @@ export const DEFAULT_SITE_CONTENT: Array<{
     key: "about_headline",
     section: "About",
     label: "About Page Headline",
-    value: "Built to Turn Regional Businesses Into a National Growth Network",
+    value:
+      "Built to Turn Regional Businesses Into a Thriving National Growth Network",
   },
   {
     key: "about_story",
     section: "About",
     label: "About Story",
     value:
-      "IgniteHub bridges founders, MSMEs, traders, agencies, and service providers across metro and tier-2/3 cities in India. Instead of noisy open directories, our vetted membership connects you directly inside active Pan-India and local city WhatsApp Business hubs.",
+      "We empower founders, MSMEs, traders, agencies, and service providers across India with accessible networking resources, curated Pan-India, City, and specialized WhatsApp Business hubs, plus regular webinars and business meetups to connect, collaborate, and scale faster.",
   },
   {
     key: "popup_title",
@@ -319,6 +333,89 @@ export const DEFAULT_WHATSAPP_GROUPS: FallbackWhatsAppGroup[] = [
     joinClicks: 121,
     isActive: true,
     sortOrder: 18,
+  },
+  {
+    id: "wa_other_startups",
+    scope: "OTHER",
+    state: null,
+    city: null,
+    groupName: "Pan-India Startups, Hiring & Mentor Circle",
+    description:
+      "Special-interest channel for startup founders, hiring/internship opportunities, and mentor collaborations.",
+    inviteUrl: "https://chat.whatsapp.com/IgniteHubStartupsMentorsDemo",
+    maxCapacity: 1024,
+    joinClicks: 184,
+    isActive: true,
+    sortOrder: 30,
+  },
+  {
+    id: "wa_other_deals",
+    scope: "OTHER",
+    state: null,
+    city: null,
+    groupName: "Member Partner Offers, Tools & B2B Deals",
+    description:
+      "Dedicated community board for exclusive partner discounts, B2B software deals, and vendor requirements.",
+    inviteUrl: "https://chat.whatsapp.com/IgniteHubPartnerDealsDemo",
+    maxCapacity: 1024,
+    joinClicks: 147,
+    isActive: true,
+    sortOrder: 31,
+  },
+];
+
+export const DEFAULT_COMMUNITY_EVENTS: FallbackCommunityEvent[] = [
+  {
+    id: "evt_pan_india_mixer",
+    title: "Pan-India B2B Founders Networking Mixer",
+    eventType: "MEETUP",
+    eventDateLabel: "Every 1st Friday • 6:00 PM IST",
+    locationLabel: "Online (Zoom / Live Link on Group)",
+    description:
+      "Structured 60-second business pitches, buyer-seller requirement exchange, and direct Pan-India referral breakout rooms.",
+    registrationUrl: "/register",
+    isFeatured: true,
+    isActive: true,
+    sortOrder: 1,
+  },
+  {
+    id: "evt_growth_webinar",
+    title: "Weekly Growth Webinar: Sales, Marketing & B2B Leads",
+    eventType: "WEBINAR",
+    eventDateLabel: "Every Wednesday • 7:30 PM IST",
+    locationLabel: "Online Expert Session",
+    description:
+      "Practical sessions led by experienced founders covering B2B sales pipelines, digital marketing, leadership, and tech automation.",
+    registrationUrl: "/register",
+    isFeatured: false,
+    isActive: true,
+    sortOrder: 2,
+  },
+  {
+    id: "evt_pune_chapter",
+    title: "Pune & Maharashtra Entrepreneurs Roundtable",
+    eventType: "MEETUP",
+    eventDateLabel: "Monthly Saturday Meetup • 11:00 AM",
+    locationLabel: "Pune, Maharashtra",
+    description:
+      "In-person founder coffee meetup for local vendor discovery, MSME collaborations, and regional trade partnerships.",
+    registrationUrl: "/register",
+    isFeatured: false,
+    isActive: true,
+    sortOrder: 3,
+  },
+  {
+    id: "evt_partnership_workshop",
+    title: "MSME Partnership & Vendor Readiness Workshop",
+    eventType: "WORKSHOP",
+    eventDateLabel: "Bi-Weekly Thursday • 5:00 PM IST",
+    locationLabel: "Online + Regional Hubs",
+    description:
+      "Interactive workshop on structuring high-trust B2B proposals, supplier agreements, and cross-city distribution channels.",
+    registrationUrl: "/register",
+    isFeatured: false,
+    isActive: true,
+    sortOrder: 4,
   },
 ];
 

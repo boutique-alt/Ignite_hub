@@ -1,13 +1,40 @@
 import bcrypt from "bcryptjs";
 import { isDatabaseConfigured, prisma } from "@/lib/prisma";
-import { DEFAULT_SITE_CONTENT } from "@/lib/fallback-data";
+import {
+  DEFAULT_COMMUNITY_EVENTS,
+  DEFAULT_SITE_CONTENT,
+  DEFAULT_WHATSAPP_GROUPS,
+} from "@/lib/fallback-data";
 
 export { DEFAULT_SITE_CONTENT };
 
-let seedPromise: Promise<void> | null = null;
+const globalForSeed = globalThis as unknown as {
+  igniteSeedPromise: Promise<void> | undefined;
+};
 
 async function runSeed(): Promise<void> {
   if (!isDatabaseConfigured()) return;
+
+  // Fast-path check across core tables in a single parallel batch
+  const [adminCount, contentCount, pkgCount, groupCount, eventCount] =
+    await Promise.all([
+      prisma.adminUser.count(),
+      prisma.siteContent.count(),
+      prisma.package.count(),
+      prisma.whatsAppGroup.count(),
+      prisma.communityEvent.count(),
+    ]);
+
+  if (
+    adminCount > 0 &&
+    contentCount >= DEFAULT_SITE_CONTENT.length &&
+    pkgCount > 0 &&
+    groupCount > 0 &&
+    eventCount > 0
+  ) {
+    return;
+  }
+
   // 1. Seed default Admin account if none exists
   const adminEmail =
     process.env.ADMIN_DEFAULT_EMAIL || "admin@ignitehub.in";
@@ -22,11 +49,17 @@ async function runSeed(): Promise<void> {
     const passwordHash = await bcrypt.hash(adminPassword, 10);
     await prisma.adminUser.create({
       data: {
-        email: adminEmail,
+        email: adminEmail.toLowerCase(),
         name: "IgniteHub Super Admin",
         passwordHash,
-        role: "ADMIN",
+        role: "SUPER_ADMIN",
+        isActive: true,
       },
+    });
+  } else if (existingAdmin.role === "ADMIN") {
+    await prisma.adminUser.update({
+      where: { id: existingAdmin.id },
+      data: { role: "SUPER_ADMIN", isActive: true },
     });
   }
 
@@ -124,167 +157,37 @@ async function runSeed(): Promise<void> {
   }
 
   // 4. Seed WhatsApp Matrix if empty
-  const groupCount = await prisma.whatsAppGroup.count();
   if (groupCount === 0) {
     await prisma.whatsAppGroup.createMany({
-      data: [
-        {
-          scope: "PAN_INDIA",
-          state: null,
-          city: null,
-          groupName: "IgniteHub Pan-India Founders & B2B Core",
-          description:
-            "Primary national networking hub for daily business requirements, partnerships, and pan-India trade.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubPanIndiaCoreDemo",
-          maxCapacity: 1024,
-          joinClicks: 418,
-          isActive: true,
-          sortOrder: 1,
-        },
-        {
-          scope: "PAN_INDIA",
-          state: null,
-          city: null,
-          groupName: "IgniteHub Pan-India Suppliers, MSME & Trade",
-          description:
-            "Dedicated B2B procurement, wholesale distribution, manufacturing, and vendor collaboration channel.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubPanIndiaTradeDemo",
-          maxCapacity: 1024,
-          joinClicks: 312,
-          isActive: true,
-          sortOrder: 2,
-        },
-        {
-          scope: "PAN_INDIA",
-          state: null,
-          city: null,
-          groupName: "IgniteHub Pan-India Digital, Agencies & Services",
-          description:
-            "For SaaS founders, marketing agencies, consultants, finance & legal service providers across India.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubPanIndiaServicesDemo",
-          maxCapacity: 1024,
-          joinClicks: 265,
-          isActive: true,
-          sortOrder: 3,
-        },
-        {
-          scope: "LOCATION",
-          state: "West Bengal",
-          city: "Kolkata",
-          groupName: "IgniteHub Kolkata Founders & Trade Circle",
-          description:
-            "Active Kolkata & East India business networking group for local deals and meetups.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubKolkataCircleDemo",
-          maxCapacity: 1024,
-          joinClicks: 194,
-          isActive: true,
-          sortOrder: 10,
-        },
-        {
-          scope: "LOCATION",
-          state: "West Bengal",
-          city: "Kolkata",
-          groupName: "IgniteHub West Bengal B2B & MSME Hub",
-          description:
-            "State-wide West Bengal trade, manufacturing, and regional distributor group.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubWestBengalDemo",
-          maxCapacity: 1024,
-          joinClicks: 142,
-          isActive: true,
-          sortOrder: 11,
-        },
-        {
-          scope: "LOCATION",
-          state: "Maharashtra",
-          city: "Mumbai",
-          groupName: "IgniteHub Mumbai & Thane Entrepreneurs",
-          description:
-            "High-velocity Mumbai metropolitan founder & finance/commerce networking group.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubMumbaiDemo",
-          maxCapacity: 1024,
-          joinClicks: 287,
-          isActive: true,
-          sortOrder: 12,
-        },
-        {
-          scope: "LOCATION",
-          state: "Maharashtra",
-          city: "Pune",
-          groupName: "IgniteHub Pune Tech & Manufacturing Club",
-          description:
-            "Pune B2B network connecting IT agencies, SaaS teams, and industrial suppliers.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubPuneDemo",
-          maxCapacity: 1024,
-          joinClicks: 163,
-          isActive: true,
-          sortOrder: 13,
-        },
-        {
-          scope: "LOCATION",
-          state: "Delhi NCR",
-          city: "New Delhi",
-          groupName: "IgniteHub Delhi NCR Business Leaders",
-          description:
-            "Delhi, Gurugram, and Noida B2B deals, retail distribution, and corporate services.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubDelhiNCRDemo",
-          maxCapacity: 1024,
-          joinClicks: 251,
-          isActive: true,
-          sortOrder: 14,
-        },
-        {
-          scope: "LOCATION",
-          state: "Karnataka",
-          city: "Bengaluru",
-          groupName: "IgniteHub Bengaluru Founders & SaaS Circle",
-          description:
-            "Startups, tech agencies, D2C brands, and B2B partnerships in Bengaluru.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubBengaluruDemo",
-          maxCapacity: 1024,
-          joinClicks: 229,
-          isActive: true,
-          sortOrder: 15,
-        },
-        {
-          scope: "LOCATION",
-          state: "Gujarat",
-          city: "Ahmedabad",
-          groupName: "IgniteHub Gujarat Industrial & Export Hub",
-          description:
-            "Ahmedabad & Surat manufacturing, textiles, pharma, and export business group.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubAhmedabadDemo",
-          maxCapacity: 1024,
-          joinClicks: 176,
-          isActive: true,
-          sortOrder: 16,
-        },
-        {
-          scope: "LOCATION",
-          state: "Telangana",
-          city: "Hyderabad",
-          groupName: "IgniteHub Hyderabad Business Exchange",
-          description:
-            "Hyderabad enterprise, IT services, real estate, and pharma business community.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubHyderabadDemo",
-          maxCapacity: 1024,
-          joinClicks: 138,
-          isActive: true,
-          sortOrder: 17,
-        },
-        {
-          scope: "LOCATION",
-          state: "Tamil Nadu",
-          city: "Chennai",
-          groupName: "IgniteHub Chennai & South Trade Network",
-          description:
-            "Chennai industrial, logistics, SaaS, and commercial business owners.",
-          inviteUrl: "https://chat.whatsapp.com/IgniteHubChennaiDemo",
-          maxCapacity: 1024,
-          joinClicks: 121,
-          isActive: true,
-          sortOrder: 18,
-        },
-      ],
+      data: DEFAULT_WHATSAPP_GROUPS.map((g) => ({
+        scope: g.scope,
+        state: g.state,
+        city: g.city,
+        groupName: g.groupName,
+        description: g.description,
+        inviteUrl: g.inviteUrl,
+        maxCapacity: g.maxCapacity,
+        joinClicks: g.joinClicks,
+        isActive: g.isActive,
+        sortOrder: g.sortOrder,
+      })),
+    });
+  }
+
+  // 4b. Seed Community Events if empty
+  if (eventCount === 0) {
+    await prisma.communityEvent.createMany({
+      data: DEFAULT_COMMUNITY_EVENTS.map((ev) => ({
+        title: ev.title,
+        eventType: ev.eventType,
+        eventDateLabel: ev.eventDateLabel,
+        locationLabel: ev.locationLabel,
+        description: ev.description,
+        registrationUrl: ev.registrationUrl,
+        isFeatured: ev.isFeatured,
+        isActive: ev.isActive,
+        sortOrder: ev.sortOrder,
+      })),
     });
   }
 
@@ -395,11 +298,11 @@ async function runSeed(): Promise<void> {
 }
 
 export async function ensureDatabaseSeeded(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = runSeed().catch((error) => {
-      seedPromise = null;
+  if (!globalForSeed.igniteSeedPromise) {
+    globalForSeed.igniteSeedPromise = runSeed().catch((error) => {
+      globalForSeed.igniteSeedPromise = undefined;
       throw error;
     });
   }
-  return seedPromise;
+  return globalForSeed.igniteSeedPromise;
 }
