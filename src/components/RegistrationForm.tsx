@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -38,14 +38,21 @@ export function RegistrationForm({
   initialPhone,
 }: RegistrationFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryPackage = searchParams.get("package") || initialPackageSlug;
 
   const defaultPackage = useMemo(() => {
-    if (initialPackageSlug) {
-      const matched = packages.find((p) => p.slug === initialPackageSlug);
+    if (queryPackage) {
+      const normalized = queryPackage.toLowerCase();
+      const matched = packages.find(
+        (p) =>
+          p.slug.toLowerCase() === normalized ||
+          p.id.toLowerCase() === normalized
+      );
       if (matched) return matched;
     }
     return packages.find((p) => p.isFeatured) || packages[0];
-  }, [packages, initialPackageSlug]);
+  }, [packages, queryPackage]);
 
   const validInitialState = useMemo(() => {
     if (
@@ -57,13 +64,14 @@ export function RegistrationForm({
       return (
         INDIA_STATES_CITIES.find(
           (s) => s.state.toLowerCase() === initialState.toLowerCase()
-        )?.state || "West Bengal"
+        )?.state || "Maharashtra"
       );
     }
-    return "West Bengal";
+    return "Maharashtra";
   }, [initialState]);
 
-  const [selectedPackageId, setSelectedPackageId] = useState(defaultPackage?.id || "");
+  const [manualPackageId, setManualPackageId] = useState<string | null>(null);
+  const selectedPackageId = manualPackageId ?? defaultPackage?.id ?? "";
   const [fullName, setFullName] = useState(initialName || "");
   const [businessName, setBusinessName] = useState("");
   const [businessCategory, setBusinessCategory] = useState(BUSINESS_CATEGORIES[0]);
@@ -76,7 +84,9 @@ export function RegistrationForm({
     if (initialCity && citiesForSelectedState.includes(initialCity)) {
       return initialCity;
     }
-    return citiesForSelectedState[0] || "Kolkata";
+    return citiesForSelectedState.includes("Mumbai")
+      ? "Mumbai"
+      : citiesForSelectedState[0] || "Mumbai";
   });
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -178,17 +188,24 @@ export function RegistrationForm({
                 <button
                   key={pkg.id}
                   type="button"
-                  onClick={() => setSelectedPackageId(pkg.id)}
+                  onClick={() => setManualPackageId(pkg.id)}
                   className={cn(
-                    "rounded-2xl border p-3.5 text-left transition-all",
+                    "relative rounded-2xl border p-3.5 text-left transition-all",
                     selected
-                      ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20"
+                      ? "border-2 border-[#FF6B00] bg-[#FFF4EC] shadow-md shadow-orange-500/15 ring-2 ring-orange-500/20"
                       : "border-slate-200 bg-white hover:border-slate-300"
                   )}
                 >
-                  <p className="text-xs font-semibold text-slate-500">
-                    {pkg.badgeText || pkg.billingLabel}
-                  </p>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className="text-xs font-semibold text-slate-500">
+                      {pkg.badgeText || pkg.billingLabel}
+                    </p>
+                    {selected && (
+                      <span className="rounded-full bg-[#FF6B00] px-2 py-0.5 text-[10px] font-bold text-white">
+                        Selected
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 font-display text-sm font-bold text-slate-900">
                     {pkg.name}
                   </p>
@@ -211,7 +228,7 @@ export function RegistrationForm({
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Subhamoy Roy"
+              placeholder="e.g. Aarav Kulkarni"
               className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
@@ -224,7 +241,7 @@ export function RegistrationForm({
               required
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="e.g. Roy Packaging Pvt Ltd"
+              placeholder="e.g. Kulkarni Ventures Pvt Ltd"
               className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
@@ -256,7 +273,7 @@ export function RegistrationForm({
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. 9830012345"
+              placeholder="e.g. 9820123456"
               className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
             />
           </div>

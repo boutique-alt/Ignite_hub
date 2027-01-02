@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
 import { getActivePackages } from "@/lib/content";
 import { PackageCardsGrid } from "@/components/PackageCardsGrid";
 
@@ -67,11 +67,32 @@ async function PackagesContent() {
         </div>
       </div>
 
-      <div className="mt-8 text-center text-sm text-slate-500">
-        Need custom multi-branch corporate onboarding?{" "}
-        <Link href="/contact" className="font-semibold text-orange-600 hover:underline">
-          Contact our team →
-        </Link>
+      <div className="mt-10 rounded-3xl border-2 border-[#FF6B00]/25 bg-gradient-to-r from-[#FFF6EE] via-white to-[#F0F7FF] p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#071A3B] text-[#FF6B00]">
+              <Building2 className="h-6 w-6" />
+            </div>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+                Enterprise &amp; Team Enrolment
+              </span>
+              <h2 className="mt-0.5 font-display text-xl font-bold text-[#071A3B]">
+                Need Custom Multi-Branch Corporate Onboarding?
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Get dedicated onboarding for multiple branches, regional sales teams, or bespoke city coverage across India.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/contact"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#FF6B00] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#EA580C]"
+          >
+            Contact our team
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );

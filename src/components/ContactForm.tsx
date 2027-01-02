@@ -122,7 +122,7 @@ export function ContactForm() {
             type="text"
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="e.g. Kolkata, West Bengal"
+            placeholder="e.g. Mumbai, Maharashtra"
             className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
           />
         </div>

@@ -125,16 +125,10 @@ export default function BenefitsPage() {
             See Package Pricing &amp; Start Today
           </h2>
           <p className="mt-1.5 text-sm text-slate-300">
-            Compare plans, explore upcoming community events, or jump straight into registration.
+            Compare plans or jump straight into registration to lock in your city &amp; Pan-India groups.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link
-            href="/community"
-            className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Community &amp; Events
-          </Link>
           <Link
             href="/package-details"
             className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"

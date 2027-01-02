@@ -20,10 +20,13 @@ async function RegisterLoader({
     return typeof val === "string" ? val : undefined;
   };
 
+  const packageSlug = str("package");
+
   return (
     <RegistrationForm
+      key={packageSlug || "default"}
       packages={packages}
-      initialPackageSlug={str("package")}
+      initialPackageSlug={packageSlug}
       initialState={str("state")}
       initialCity={str("city")}
       initialName={str("name")}

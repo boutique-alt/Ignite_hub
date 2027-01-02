@@ -36,9 +36,9 @@ export function WhatsAppMatrixTab() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [scope, setScope] = useState<"PAN_INDIA" | "LOCATION" | "OTHER">("LOCATION");
-  const [state, setState] = useState("West Bengal");
+  const [state, setState] = useState("Maharashtra");
   const availableCities = useMemo(() => getCitiesForState(state), [state]);
-  const [city, setCity] = useState("Kolkata");
+  const [city, setCity] = useState("Mumbai");
   const [groupName, setGroupName] = useState("");
   const [description, setDescription] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
@@ -77,8 +77,8 @@ export function WhatsAppMatrixTab() {
   const resetForm = () => {
     setEditingId(null);
     setScope("LOCATION");
-    setState("West Bengal");
-    setCity("Kolkata");
+    setState("Maharashtra");
+    setCity("Mumbai");
     setGroupName("");
     setDescription("");
     setInviteUrl("");
@@ -96,7 +96,7 @@ export function WhatsAppMatrixTab() {
     setNotice("");
     setEditingId(row.id);
     setScope(row.scope);
-    const nextState = row.state || "West Bengal";
+    const nextState = row.state || "Maharashtra";
     setState(nextState);
     setCity(row.city || getCitiesForState(nextState)[0] || "Other");
     setGroupName(row.groupName);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Sparkles } from "lucide-react";
 import { PublicPackage } from "@/lib/content";
 import { cn, formatInr } from "@/lib/utils";
 
@@ -18,6 +18,10 @@ export function PackageCardsGrid({ packages }: PackageCardsGridProps) {
                   100
               )
             : 0;
+        const meetupFeature = pkg.features.find((f) => /meetup/i.test(f));
+        const otherFeatures = meetupFeature
+          ? pkg.features.filter((f) => f !== meetupFeature)
+          : pkg.features;
 
         return (
           <div
@@ -90,8 +94,27 @@ export function PackageCardsGrid({ packages }: PackageCardsGridProps) {
                 </span>
               </div>
 
+              {meetupFeature && (
+                <div
+                  className={cn(
+                    "mt-5 flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-xs font-semibold",
+                    pkg.isFeatured
+                      ? "border-orange-400/35 bg-orange-500/15 text-orange-200"
+                      : "border-orange-200 bg-[#FFF6EE] text-[#071A3B]"
+                  )}
+                >
+                  <CalendarDays
+                    className={cn(
+                      "mt-0.5 h-4 w-4 shrink-0",
+                      pkg.isFeatured ? "text-orange-400" : "text-[#FF6B00]"
+                    )}
+                  />
+                  <span>{meetupFeature}</span>
+                </div>
+              )}
+
               <ul className="mt-6 space-y-3 border-t border-current/10 pt-6">
-                {pkg.features.map((feat, idx) => (
+                {otherFeatures.map((feat, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-sm">
                     <CheckCircle2
                       className={cn(

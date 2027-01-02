@@ -19,9 +19,9 @@ interface CityPreviewWidgetProps {
 }
 
 export function CityPreviewWidget({ groups }: CityPreviewWidgetProps) {
-  const [selectedState, setSelectedState] = useState("West Bengal");
+  const [selectedState, setSelectedState] = useState("Maharashtra");
   const cities = useMemo(() => getCitiesForState(selectedState), [selectedState]);
-  const [selectedCity, setSelectedCity] = useState("Kolkata");
+  const [selectedCity, setSelectedCity] = useState("Mumbai");
 
   const handleStateChange = (newState: string) => {
     setSelectedState(newState);

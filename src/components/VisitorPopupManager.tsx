@@ -35,7 +35,7 @@ export function VisitorPopupManager() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [city, setCity] = useState("Kolkata");
+  const [city, setCity] = useState("Mumbai");
   const [submitting, setSubmitting] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const mountedRef = useRef(false);
@@ -286,7 +286,7 @@ export function VisitorPopupManager() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Amitabh Sen"
+                  placeholder="e.g. Aarav Kulkarni"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
                 />
               </div>
