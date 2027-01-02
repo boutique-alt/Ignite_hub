@@ -12,11 +12,11 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
-import { BRAND_CONFIG } from "@/config/brand";
 import {
   getActiveCommunityEvents,
   getActiveWhatsAppMatrix,
 } from "@/lib/content";
+import { CommunityBlogsSection } from "@/components/CommunityBlogsSection";
 
 export const metadata = {
   title: "Community, WhatsApp Hubs & Events",
@@ -234,8 +234,8 @@ async function CommunityContent() {
         </section>
       )}
 
-      {/* Community Guidelines & HQ Map */}
-      <section className="mt-14 grid gap-6 lg:grid-cols-2">
+      {/* Community Guidelines & Community Blogs */}
+      <section className="mt-14 grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="rounded-3xl border border-slate-200 bg-white p-7">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-slate-900" />
@@ -258,21 +258,7 @@ async function CommunityContent() {
           </ul>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-100 px-6 py-4">
-            <h3 className="font-display text-lg font-bold text-slate-900">
-              {BRAND_CONFIG.name} Coordination Office ({BRAND_CONFIG.legalEntity})
-            </h3>
-            <p className="text-xs text-slate-500">{BRAND_CONFIG.address}</p>
-          </div>
-          <iframe
-            title="Office Google Map Location"
-            src={BRAND_CONFIG.googleMapEmbedUrl}
-            className="h-60 w-full border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
+        <CommunityBlogsSection />
       </section>
     </div>
   );
